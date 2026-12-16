@@ -73,7 +73,11 @@ from decentraeyes.backend.prevention import IPSManager
 from decentraeyes.common.schemas import (
     TelemetryEvent,
 )
-from decentraeyes.backend.reporting import REPORT_DOMAINS, generate_report_file
+from decentraeyes.backend.reporting import (
+    REPORT_DOMAINS,
+    generate_report_file,
+    normalize_report_domain,
+)
 from decentraeyes.common.config import Settings, get_settings
 from decentraeyes.common.crypto import (
     canonical_json,
@@ -2575,13 +2579,14 @@ pause
         actor: AuthenticatedUser = Depends(require_role(UserRole.ANALYST)),
         db: Session = Depends(get_db),
     ) -> dict[str, Any]:
-        if body.domain not in REPORT_DOMAINS:
+        canon_domain = normalize_report_domain(body.domain)
+        if canon_domain not in REPORT_DOMAINS:
             raise HTTPException(status_code=400, detail=f"Invalid domain. Choose from {REPORT_DOMAINS}")
-        out_dir = Path("exports/reports")
+        out_dir = Path("exports/reports").resolve()
         try:
             file_path, sha_hex = generate_report_file(
                 db=db,
-                domain=body.domain,
+                domain=canon_domain,
                 fmt=body.fmt,
                 generated_by=actor.username,
                 out_dir=out_dir,
@@ -2591,7 +2596,7 @@ pause
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         row = ReportRow(
             report_id=str(uuid4()),
-            domain=body.domain,
+            domain=canon_domain,
             format=body.fmt.lower(),
             file_path=str(file_path),
             manifest_sha256=sha_hex,
@@ -2605,7 +2610,7 @@ pause
             "export_report",
             "report",
             row.report_id,
-            {"domain": body.domain, "format": body.fmt, "sha256": sha_hex},
+            {"domain": canon_domain, "format": body.fmt, "sha256": sha_hex},
         )
         db.commit()
         return {
@@ -2644,7 +2649,8 @@ pause
         row = db.query(ReportRow).filter(ReportRow.report_id == report_id).first()
         if row is None or not Path(row.file_path).exists():
             raise HTTPException(status_code=404, detail="Report file not found")
-        return FileResponse(path=row.file_path, filename=Path(row.file_path).name)
+        media = "application/pdf" if row.format == "pdf" else "text/csv"
+        return FileResponse(path=row.file_path, filename=Path(row.file_path).name, media_type=media)
 
     # --- 13. Command Center (/commands) ---
     @app.get("/api/v1/commands")

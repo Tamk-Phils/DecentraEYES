@@ -830,10 +830,20 @@
           <div class="grid-two">
             <div class="card">
               <h3>Export Executive &amp; Forensic Reports</h3>
-              <div class="row-actions">
-                <button type="button" id="export-pdf-btn" class="btn btn-primary">Generate Summary PDF</button>
-                <button type="button" id="export-csv-btn" class="btn btn-secondary">Export Alerts CSV</button>
-                <button type="button" id="export-forensics-btn" class="btn btn-secondary">Download Forensic JSON Bundle</button>
+              <div class="row-actions" style="margin-bottom:8px;">
+                <select id="report-domain-select" aria-label="Report Domain">
+                  <option value="security_overview">Security Overview (Executive)</option>
+                  <option value="threat_detection">Threat Detection &amp; Alerts</option>
+                  <option value="endpoint_activity">Endpoint Activity &amp; Hosts</option>
+                  <option value="network_monitoring">Network &amp; Flow Monitoring</option>
+                  <option value="wireless_security">Wireless / Wi-Fi Security</option>
+                  <option value="incident_history">Incident History</option>
+                  <option value="integrity_verification">Integrity &amp; Cryptographic Verification</option>
+                  <option value="ml_evaluation">ML &amp; Progressive Learning Evaluation</option>
+                </select>
+                <button type="button" id="export-pdf-btn" class="btn btn-primary">Download PDF Report</button>
+                <button type="button" id="export-csv-btn" class="btn btn-secondary">Download CSV Report</button>
+                <button type="button" id="export-forensics-btn" class="btn btn-secondary">Download Forensic JSON</button>
               </div>
               <div tabindex="0" role="region" aria-label="Reports Table" class="table-wrapper">
                 <table>

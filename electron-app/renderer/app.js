@@ -69,12 +69,25 @@
     return ct.includes("application/json") ? resp.json() : resp.text();
   }
 
-  async function downloadWithAuth(path, suggestedFilename) {
-    const headers = {};
-    if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
-    const resp = await fetch(`${state.hubUrl}${path}`, { headers });
-    if (!resp.ok) throw new Error(`Download failed (HTTP ${resp.status})`);
-    const blob = await resp.blob();
+  function arrayBufferToBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  async function saveBytesLocally(suggestedFilename, arrayBuffer, mimeType) {
+    if (nativeApi?.saveFile) {
+      const b64 = arrayBufferToBase64(arrayBuffer);
+      const res = await nativeApi.saveFile(suggestedFilename, b64);
+      if (res?.canceled) return { saved: false, canceled: true };
+      if (!res?.ok) throw new Error(res?.error || "Failed to save file");
+      return { saved: true, filePath: res.filePath };
+    }
+    const blob = new Blob([arrayBuffer], { type: mimeType || "application/octet-stream" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -83,6 +96,21 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
+    return { saved: true, filePath: suggestedFilename };
+  }
+
+  async function downloadWithAuth(path, suggestedFilename) {
+    const headers = {};
+    if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+    const resp = await fetch(`${state.hubUrl}${path}`, { headers });
+    if (!resp.ok) {
+      let detail = `Download failed (HTTP ${resp.status})`;
+      try { const j = await resp.json(); detail = j.detail || detail; } catch (_) {}
+      throw new Error(detail);
+    }
+    const buf = await resp.arrayBuffer();
+    const ct = resp.headers.get("content-type") || "application/octet-stream";
+    return saveBytesLocally(suggestedFilename, buf, ct);
   }
 
   // Three-state Color Scheme Toggle (Modern Web Guidance)
@@ -1069,8 +1097,8 @@
         await apiFetch(`/api/v1/auth/users/${btn.dataset.id}`, { method: "PATCH", body: JSON.stringify({ is_active: btn.dataset.active !== "true" }) });
         toast("Updated user account state.");
       } else if (btn.classList.contains("js-dl-report")) {
-        await downloadWithAuth(`/api/v1/reports/download/${btn.dataset.id}`, btn.dataset.name || "report");
-        toast(`Downloaded ${btn.dataset.name}.`);
+        const res = await downloadWithAuth(`/api/v1/reports/download/${btn.dataset.id}`, btn.dataset.name || "report");
+        toast(res.canceled ? "Download canceled." : `Saved report to ${res.filePath}`);
         return;
       } else return;
       await refreshAll();
@@ -1107,26 +1135,26 @@
   el("mb-add-host-btn")?.addEventListener("click", () => switchView("endpoints", "connect"));
   el("dv-add-host-btn")?.addEventListener("click", () => switchView("endpoints", "connect"));
 
-  el("download-bundle-btn")?.addEventListener("click", () => {
-    const u = `${state.hubUrl}/api/v1/installer/agent-bundle.zip`;
-    if (nativeApi) nativeApi.openExternal(u);
-    else window.open(u, "_blank");
-  });
+  el("download-bundle-btn")?.addEventListener("click", runAction(async () => {
+    const res = await downloadWithAuth("/api/v1/installer/agent-bundle.zip", "decentraeyes-remote-connector.zip");
+    if (!res.canceled) toast(`Saved connector bundle to ${res.filePath}`);
+  }));
   el("copy-connect-cmd-btn")?.addEventListener("click", runAction(async () => {
     await navigator.clipboard.writeText(el("connect-cmd-hint").textContent || "");
     toast("Connector command copied to clipboard.");
   }));
   el("ep-export-csv-btn")?.addEventListener("click", runAction(async () => {
-    const r = await apiFetch("/api/v1/reports/export", { method: "POST", body: JSON.stringify({ domain: "devices", fmt: "csv" }) });
-    await downloadWithAuth(`/api/v1/reports/download/${r.report_id}`, "decentraeyes_devices.csv");
-    toast("Exported & downloaded Verified Hosts CSV.");
+    const r = await apiFetch("/api/v1/reports/export", { method: "POST", body: JSON.stringify({ domain: "endpoint_activity", fmt: "csv" }) });
+    const res = await downloadWithAuth(`/api/v1/reports/download/${r.report_id}`, "decentraeyes_endpoints.csv");
+    toast(res.canceled ? "CSV export canceled." : `Saved Verified Hosts CSV to ${res.filePath}`);
     await refreshAll();
   }));
   el("ep-run-action-btn")?.addEventListener("click", runAction(async () => {
-    const aid = state.selectedDeviceId || (state.lastData.devices?.[0]?.device_id);
-    if (!aid) return toast("Select a verified host row first.", true);
-    await apiFetch("/api/v1/commands", { method: "POST", body: JSON.stringify({ agent_id: aid, action: el("ep-action-select").value, confirm_scoped_action: true }) });
-    toast(`Dispatched ${el("ep-action-select").value} to ${aid}.`);
+    const devId = state.selectedDeviceId || (state.lastData.devices?.[0]?.device_id);
+    const matchingAgent = (state.lastData.agents || []).find((a) => a.agent_id === devId || a.hostname === devId) || (state.lastData.agents || []).find((a) => a.status === "active");
+    if (!matchingAgent) return toast("No active registered agent found for this host.", true);
+    await apiFetch("/api/v1/commands", { method: "POST", body: JSON.stringify({ agent_id: matchingAgent.agent_id, action: el("ep-action-select").value, confirm_scoped_action: true }) });
+    toast(`Dispatched ${el("ep-action-select").value} to ${matchingAgent.agent_id}.`);
     await refreshAll();
   }));
 
@@ -1197,18 +1225,25 @@
 
   el("war-contain-btn")?.addEventListener("click", runAction(containCurrentIncident));
   el("pb-1")?.addEventListener("click", runAction(containCurrentIncident));
+  function resolveIncidentAgentId(inc) {
+    const cand = inc?.affected_devices?.[0];
+    const agents = state.lastData.agents || [];
+    const match = agents.find((a) => a.agent_id === cand || a.hostname === cand);
+    return (match || agents.find((a) => a.status === "active"))?.agent_id || null;
+  }
+
   el("pb-2")?.addEventListener("click", runAction(async () => {
     const inc = state.lastData.incidents?.find((i) => i.incident_id === state.selectedIncidentId) || state.lastData.incidents?.[0];
-    const dev = inc?.affected_devices?.[0] || state.lastData.agents?.find((a) => a.status === "active")?.agent_id;
-    if (!dev) return toast("No affected active endpoint found to isolate.", true);
+    const dev = resolveIncidentAgentId(inc);
+    if (!dev) return toast("No active endpoint agent found to isolate.", true);
     await apiFetch("/api/v1/commands", { method: "POST", body: JSON.stringify({ agent_id: dev, action: "isolate_host", confirm_scoped_action: true }) });
     toast(`Queued host isolation for ${dev}.`);
     await refreshAll();
   }));
   el("pb-3")?.addEventListener("click", runAction(async () => {
     const inc = state.lastData.incidents?.find((i) => i.incident_id === state.selectedIncidentId) || state.lastData.incidents?.[0];
-    const dev = inc?.affected_devices?.[0] || state.lastData.agents?.find((a) => a.status === "active")?.agent_id;
-    if (!dev) return toast("No active endpoint found for snapshot.", true);
+    const dev = resolveIncidentAgentId(inc);
+    if (!dev) return toast("No active endpoint agent found for snapshot.", true);
     await apiFetch("/api/v1/commands", { method: "POST", body: JSON.stringify({ agent_id: dev, action: "fim_rescan", confirm_scoped_action: true }) });
     toast(`Dispatched forensic FIM snapshot on ${dev}.`);
     await refreshAll();
@@ -1225,29 +1260,24 @@
   }));
 
   el("export-pdf-btn")?.addEventListener("click", runAction(async () => {
-    const r = await apiFetch("/api/v1/reports/export", { method: "POST", body: JSON.stringify({ domain: "executive", fmt: "pdf" }) });
-    await downloadWithAuth(`/api/v1/reports/download/${r.report_id}`, "decentraeyes_executive_report.pdf");
-    toast("Generated & downloaded Executive PDF.");
+    const domain = el("report-domain-select")?.value || "security_overview";
+    const r = await apiFetch("/api/v1/reports/export", { method: "POST", body: JSON.stringify({ domain, fmt: "pdf" }) });
+    const res = await downloadWithAuth(`/api/v1/reports/download/${r.report_id}`, `decentraeyes_${domain}.pdf`);
+    toast(res.canceled ? "PDF save canceled." : `Saved PDF report to ${res.filePath}`);
     await refreshAll();
   }));
   el("export-csv-btn")?.addEventListener("click", runAction(async () => {
-    const r = await apiFetch("/api/v1/reports/export", { method: "POST", body: JSON.stringify({ domain: "alerts", fmt: "csv" }) });
-    await downloadWithAuth(`/api/v1/reports/download/${r.report_id}`, "decentraeyes_alerts.csv");
-    toast("Generated & downloaded Alerts CSV.");
+    const domain = el("report-domain-select")?.value || "threat_detection";
+    const r = await apiFetch("/api/v1/reports/export", { method: "POST", body: JSON.stringify({ domain, fmt: "csv" }) });
+    const res = await downloadWithAuth(`/api/v1/reports/download/${r.report_id}`, `decentraeyes_${domain}.csv`);
+    toast(res.canceled ? "CSV save canceled." : `Saved CSV report to ${res.filePath}`);
     await refreshAll();
   }));
   el("export-forensics-btn")?.addEventListener("click", runAction(async () => {
     const r = await apiFetch("/api/v1/reports/forensics");
-    const blob = new Blob([JSON.stringify(r, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "decentraeyes_forensic_bundle.json";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-    toast(`Downloaded Forensic Bundle (SHA-256: ${String(r.manifest_sha256 || "").slice(0, 12)})`);
+    const jsonBytes = new TextEncoder().encode(JSON.stringify(r, null, 2));
+    const res = await saveBytesLocally("decentraeyes_forensic_bundle.json", jsonBytes.buffer, "application/json");
+    toast(res.canceled ? "Forensic save canceled." : `Saved Forensic Bundle (${res.filePath}) SHA-256: ${String(r.manifest_sha256 || "").slice(0, 12)}`);
   }));
 
   el("create-user-form")?.addEventListener("submit", (e) => {

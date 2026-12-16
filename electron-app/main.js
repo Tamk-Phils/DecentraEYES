@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, dialog } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
@@ -218,6 +218,29 @@ app.whenReady().then(() => {
     } catch (err) {
       return { ok: false, message: String(err) };
     }
+  });
+
+  ipcMain.handle("files:saveBytes", async (_event, payload) => {
+    const suggestedName = path.basename(String(payload?.suggestedName || "decentraeyes_export.bin"));
+    const buf = Buffer.from(String(payload?.base64Data || ""), "base64");
+    const autoDir = process.env.DECENTRAEYES_AUTO_DOWNLOAD_DIR;
+    if (autoDir) {
+      fs.mkdirSync(autoDir, { recursive: true });
+      const target = path.join(autoDir, suggestedName);
+      fs.writeFileSync(target, buf);
+      return { ok: true, canceled: false, filePath: target, bytes: buf.length };
+    }
+    const downloadsDir = app.getPath("downloads");
+    const defaultPath = path.join(downloadsDir, suggestedName);
+    const res = await dialog.showSaveDialog(mainWindow, {
+      title: "Save DecentraEYES File",
+      defaultPath,
+    });
+    if (res.canceled || !res.filePath) {
+      return { ok: false, canceled: true };
+    }
+    fs.writeFileSync(res.filePath, buf);
+    return { ok: true, canceled: false, filePath: res.filePath, bytes: buf.length };
   });
 
   ipcMain.handle("app:openExternal", async (_event, url) => {
