@@ -1,0 +1,17 @@
+[Unit]
+Description=DecentraEYES Linux Endpoint Monitoring Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/decentraeyes/agent.env
+ExecStart=/usr/bin/python3 -m decentraeyes.agents.endpoint_linux --interval 10
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/decentraeyes
+
+[Install]
+WantedBy=multi-user.target

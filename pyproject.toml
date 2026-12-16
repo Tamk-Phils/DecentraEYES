@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "decentraeyes"
+version = "0.1.0"
+description = "Hybrid distributed-centralized cybersecurity monitoring platform for endpoints, networks, and Wi-Fi."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+    "pydantic>=2.7.0",
+    "sqlalchemy>=2.0.30",
+    "psycopg[binary]>=3.1.18",
+    "httpx>=0.27.0",
+    "cryptography>=42.0.0",
+    "psutil>=5.9.8",
+    "numpy>=1.26.0",
+    "pandas>=2.2.0",
+    "scapy>=2.5.0",
+    "watchdog>=4.0.0",
+    "weasyprint>=60.0",
+    "PySide6>=6.7.0; platform_machine != 'unknown'",
+    "PyQt6>=6.7.0; python_version >= '3.14'",
+]
+
+[project.optional-dependencies]
+ml = ["scikit-learn>=1.5.0"]
+windows = ["pywin32>=306; sys_platform == 'win32'"]
+dev = ["pytest>=8.0.0", "pyinstaller>=6.0.0"]
+
+[project.scripts]
+decentraeyes-backend = "decentraeyes.backend.app:main"
+decentraeyes-desktop = "decentraeyes.desktop.app:main"
+decentraeyes-connect = "decentraeyes.agents.connect:main"
+decentraeyes-linux-agent = "decentraeyes.agents.endpoint_linux:main"
+decentraeyes-windows-agent = "decentraeyes.agents.endpoint_windows:main"
+decentraeyes-win-service = "decentraeyes.agents.windows_service:main"
+decentraeyes-network-collector = "decentraeyes.agents.network_collector:main"
+decentraeyes-wireless-sensor = "decentraeyes.agents.wireless_sensor:main"
+decentraeyes-eval = "decentraeyes.evaluation.simulator:main"
+
+[tool.setuptools.packages.find]
+include = ["decentraeyes*"]
+
+[tool.setuptools.package-data]
+"decentraeyes.evaluation" = ["*.csv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

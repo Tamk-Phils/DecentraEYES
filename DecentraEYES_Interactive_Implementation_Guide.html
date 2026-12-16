@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DecentraEYES | Interactive Implementation Guide</title>
+<style>
+:root{--bg:#f4f7fb;--panel:#fff;--ink:#17243a;--muted:#5d6b80;--line:#dce4ef;--blue:#174ea6;--blue2:#eaf1ff;--teal:#087f8c;--green:#16734b;--amber:#9a5b00;--shadow:0 8px 28px rgba(24,48,82,.08)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:linear-gradient(120deg,#102b55,#174ea6 65%,#087f8c);color:#fff;padding:44px 22px 38px}
+.hero{max-width:1120px;margin:auto}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:.76rem;font-weight:700;opacity:.82}
+h1{font-size:clamp(2rem,5vw,3.35rem);line-height:1.12;margin:12px 0}.subtitle{font-size:1.12rem;max-width:780px;color:#e5efff}
+.meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}.pill{border:1px solid #ffffff55;background:#ffffff16;border-radius:999px;padding:6px 12px;font-size:.86rem}
+.layout{max-width:1180px;margin:26px auto;padding:0 18px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px}
+nav{position:sticky;top:16px;align-self:start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);max-height:calc(100vh - 32px);overflow:auto}
+nav strong{display:block;margin:2px 8px 10px}.navlink{display:block;color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:9px;font-size:.92rem}.navlink:hover,.navlink.active{background:var(--blue2);color:var(--blue);font-weight:650}
+main{min-width:0}.section{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,3vw,32px);margin-bottom:20px;box-shadow:var(--shadow);scroll-margin-top:18px}
+h2{font-size:1.55rem;line-height:1.25;margin:0 0 12px}h3{font-size:1.12rem;margin:22px 0 8px}p{margin:8px 0 14px}.muted,.small{color:var(--muted)}.small{font-size:.9rem}
+.callout{background:#eef5ff;border-left:4px solid var(--blue);padding:14px 16px;border-radius:8px;margin:16px 0}.warning{background:#fff7e8;border-left-color:#c17a12}.success{background:#edf8f2;border-left-color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{border:1px solid var(--line);border-radius:13px;padding:16px;background:#fff}.card h3{margin:0 0 7px}.tag{display:inline-block;background:var(--blue2);color:var(--blue);font-size:.76rem;font-weight:700;padding:3px 8px;border-radius:999px;margin-bottom:8px}
+.flow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:18px 0}.step{flex:1 1 130px;border:1px solid #b8c9e2;background:#f7faff;border-radius:12px;padding:12px;text-align:center}.step b{display:block;color:var(--blue)}.arrow{align-self:center;color:var(--teal);font-size:1.4rem;font-weight:800}
+.arch{border:1px solid var(--line);border-radius:14px;padding:16px;background:#fbfdff;overflow-x:auto}.archrow{display:flex;justify-content:center;gap:10px;min-width:620px;margin:8px 0}.node{flex:1;border:1px solid #b7c8df;border-radius:10px;padding:12px;text-align:center;background:#fff;font-size:.9rem}.node strong{display:block}.node.blue{background:#edf3ff;border-color:#8eafe6}.node.gold{background:#fff6e6;border-color:#e2c17c}.node.green{background:#edf8f2;border-color:#9bcdb2}.down{text-align:center;color:var(--teal);font-weight:800;font-size:1.2rem}
+details{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:#fff}summary{cursor:pointer;padding:13px 15px;font-weight:700}details .inside{padding:0 16px 15px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:#f1f5fb}
+.checklist label{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #edf0f5}.checklist input{margin-top:6px;accent-color:var(--blue);transform:scale(1.15)}.checklist label.done span{text-decoration:line-through;color:#8290a2}
+.progressbar{height:10px;background:#e7edf5;border-radius:99px;overflow:hidden}.progressbar div{height:100%;background:linear-gradient(90deg,var(--blue),var(--teal));width:0;transition:width .2s}
+button{border:0;border-radius:9px;padding:10px 14px;background:var(--blue);color:#fff;font-weight:650;cursor:pointer}button.secondary{background:#eaf1ff;color:var(--blue)}button:hover{filter:brightness(.96)}
+.quizq{padding:14px 0;border-bottom:1px solid var(--line)}.quizq p{font-weight:700}.quizq label{display:block;padding:5px 0;color:var(--muted)}.feedback{font-weight:650;margin-top:8px}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:.88rem}
+@media(max-width:850px){.layout{grid-template-columns:1fr}nav{position:relative;top:0;max-height:none;display:flex;flex-wrap:wrap;gap:2px}nav strong{width:100%}.navlink{font-size:.84rem}.three{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.grid,.three{grid-template-columns:1fr}.section{padding:19px}.arrow{display:none}}
+@media print{body{background:#fff}.layout{display:block}nav,button{display:none}.section{box-shadow:none;break-inside:avoid}.section[hidden]{display:block}}
+</style>
+</head>
+<body>
+<header>
+ <div class="hero">
+  <div class="eyebrow">M.Tech research project • Implementation guide</div>
+  <h1>DecentraEYES</h1>
+  <div class="subtitle">A practical, step-by-step explanation of how we will build a hybrid cybersecurity monitoring platform for computers, networks and Wi-Fi.</div>
+  <div class="meta"><span class="pill">Windows + Linux</span><span class="pill">Native desktop application</span><span class="pill">Endpoint • Network • Wireless</span><span class="pill">Plain-English guide</span></div>
+ </div>
+</header>
+<div class="layout">
+<nav aria-label="Document navigation">
+ <strong>Explore this guide</strong>
+ <a class="navlink active" href="#start">1. The idea</a>
+ <a class="navlink" href="#problem">2. The problem</a>
+ <a class="navlink" href="#solution">3. Our solution</a>
+ <a class="navlink" href="#architecture">4. How the parts connect</a>
+ <a class="navlink" href="#modules">5. What we will build</a>
+ <a class="navlink" href="#example">6. Example attack journey</a>
+ <a class="navlink" href="#build">7. Build it step by step</a>
+ <a class="navlink" href="#security">8. Protect the platform</a>
+ <a class="navlink" href="#offline">9. If internet/server fails</a>
+ <a class="navlink" href="#testing">10. How we test it</a>
+ <a class="navlink" href="#scope">11. Scope and limits</a>
+ <a class="navlink" href="#checklist">12. Build checklist</a>
+ <a class="navlink" href="#glossary">13. Simple glossary</a>
+ <a class="navlink" href="#quiz">14. Check your understanding</a>
+</nav>
+<main>
+<section class="section" id="start">
+ <span class="tag">START HERE</span><h2>1. The idea in one minute</h2>
+ <p>Imagine a school, clinic or small company with several computers, a network and Wi-Fi. A problem can happen on any of them. One computer may receive repeated password attempts, someone may connect a fake Wi-Fi router, or unusual traffic may move across the network.</p>
+ <p>Today, the administrator may need different tools to investigate each problem. DecentraEYES aims to bring the important information into <b>one desktop application</b>.</p>
+ <div class="callout"><b>In simple terms:</b> small monitoring programs watch the computers and network. They send trustworthy security events to a central service. The service checks for suspicious activity and the desktop application presents the results clearly to the administrator.</div>
+ <div class="flow"><div class="step"><b>WATCH</b>Collect activity from devices, networks and Wi-Fi</div><div class="arrow">→</div><div class="step"><b>CHECK</b>Verify the data and look for suspicious patterns</div><div class="arrow">→</div><div class="step"><b>SHOW</b>Display alerts and evidence in one desktop app</div><div class="arrow">→</div><div class="step"><b>RESPOND</b>Help an authorised administrator investigate</div></div>
+ <p class="small">The project is a monitoring and detection platform. It is not intended to automatically block every attack in production.</p>
+</section>
+
+<section class="section" id="problem">
+ <h2>2. What exact problem are we solving?</h2>
+ <p>The central problem is that many small and medium organisations cannot identify attacks on their computers, networks and Wi-Fi early enough. Available tools can be separate, costly or difficult to operate.</p>
+ <div class="grid">
+  <div class="card"><span class="tag">Problem 1</span><h3>Scattered tools</h3><p>One tool watches computers, another watches network traffic, and another watches Wi-Fi. The administrator must move between them and connect the clues manually.</p></div>
+  <div class="card"><span class="tag">Problem 2</span><h3>Cost and complexity</h3><p>Some enterprise platforms require licences, powerful servers and trained security teams. Smaller organisations may not have these resources.</p></div>
+  <div class="card"><span class="tag">Problem 3</span><h3>Wi-Fi blind spot</h3><p>A normal network monitor may not see a fake access point or suspicious Wi-Fi management frames. Wireless activity needs its own sensor.</p></div>
+  <div class="card"><span class="tag">Problem 4</span><h3>Too many false alarms</h3><p>Simple rules can flag normal behaviour. If too many alerts are wrong, administrators may start ignoring them.</p></div>
+  <div class="card"><span class="tag">Problem 5</span><h3>Untrusted monitoring data</h3><p>If an attacker changes an event before it reaches the server, the administrator may be shown false evidence. The platform must verify where data came from and whether it changed.</p></div>
+ </div>
+ <div class="callout warning"><b>What happens if we do nothing?</b> Attacks may remain unnoticed, leading to data loss, financial loss, service downtime and reduced trust.</div>
+</section>
+
+<section class="section" id="solution">
+ <h2>3. What exactly are we proposing?</h2>
+ <p>We will build an installable desktop application for Windows and Linux. The desktop app is the administrator's control centre, but it does not do all the monitoring by itself. Smaller components run closer to the systems being protected.</p>
+ <div class="grid three">
+  <div class="card"><h3>Desktop control centre</h3><p>Shows devices, network activity, wireless alerts, threats, incidents and reports.</p></div>
+  <div class="card"><h3>Local monitoring</h3><p>Lightweight agents and sensors collect events near the computers and network.</p></div>
+  <div class="card"><h3>Central analysis</h3><p>A backend verifies events, applies detection methods and stores the results.</p></div>
+ </div>
+ <p>The architecture is called <b>hybrid distributed-centralized</b> because some work happens locally and some work happens centrally.</p>
+ <div class="callout success"><b>Why hybrid?</b> Local collection reduces the need to send every raw detail. Central analysis gives the administrator one shared view. A local cache also helps the desktop app remain useful during a temporary server connection failure.</div>
+</section>
+
+<section class="section" id="architecture">
+ <h2>4. How all the parts connect</h2>
+ <p>Think of the platform as a team. Each part has one clear responsibility. The diagram below shows the main flow.</p>
+ <div class="arch">
+  <div class="archrow"><div class="node blue"><strong>Administrator's computer</strong>DecentraEYES Desktop (PySide6)<br><small>Dashboard • Investigation • Reports • Settings</small></div></div>
+  <div class="down">↕ Secure API connection</div>
+  <div class="archrow"><div class="node gold"><strong>Central backend</strong>FastAPI • Event verification • Detection rules • Statistics • Machine learning</div></div>
+  <div class="down">↕ Store and retrieve verified events</div>
+  <div class="archrow"><div class="node gold"><strong>Supabase PostgreSQL</strong>Users • Devices • Events • Alerts • Incidents • Settings</div></div>
+  <div class="down">↑ Signed monitoring events</div>
+  <div class="archrow">
+   <div class="node green"><strong>Windows agent</strong>Logs, processes, files, connections</div>
+   <div class="node green"><strong>Linux agent</strong>Logs, processes, files, connections</div>
+   <div class="node green"><strong>Wireless sensor</strong>Kismet + Wi-Fi adapter</div>
+   <div class="node green"><strong>Network collector</strong>TShark + Scapy + device logs</div>
+  </div>
+ </div>
+ <h3>The journey of one event</h3>
+ <ol>
+  <li>A monitoring component notices an event, such as repeated failed logins.</li>
+  <li>It formats the information in a standard JSON structure.</li>
+  <li>It signs the event using its own identity/key.</li>
+  <li>The backend receives the event and checks its identity and signature.</li>
+  <li>If valid, the event is analysed by rules, statistical checks and, where suitable, machine-learning models.</li>
+  <li>The event and any alert are stored in the database.</li>
+  <li>The desktop app retrieves the information and displays it for the administrator.</li>
+ </ol>
+ <div class="callout"><b>Important:</b> a component should not be trusted simply because it is connected to the organisation's network. The backend must verify the sender and the event.</div>
+</section>
+
+<section class="section" id="modules">
+ <h2>5. What we will build</h2>
+ <p>Open each part to see its job, what it collects and how it contributes to solving the problem.</p>
+ <details open><summary>5.1 Windows and Linux monitoring agents</summary><div class="inside">
+  <p>These are small background services installed on the computers we want to monitor. They run without requiring the user to keep the desktop dashboard open.</p>
+  <b>They collect:</b><ul><li>Successful and failed login events.</li><li>New or unusual processes and services.</li><li>Changes to important files, checked using cryptographic hashes.</li><li>Open network connections and listening ports.</li><li>CPU, memory and disk-use information.</li></ul>
+  <b>How they work:</b> collect an event → format it as JSON → sign it → send it securely. If the backend is unreachable, keep events in a local queue and send them later in order.
+ </div></details>
+ <details><summary>5.2 Wireless security sensor</summary><div class="inside">
+  <p>This component watches Wi-Fi activity. It runs on a dedicated Linux machine with a compatible Wi-Fi adapter configured for monitor mode. Kismet is used for wireless discovery and monitoring.</p>
+  <b>It looks for:</b><ul><li>Rogue access points: access points that are not on the administrator's approved list.</li><li>Possible evil twins: networks using the same Wi-Fi name but different addresses or security settings.</li><li>Deauthentication floods: an unusual number of frames that try to disconnect wireless clients.</li><li>Weak or outdated wireless encryption.</li></ul>
+  <p>Privileged wireless capture functions stay in the sensor, not inside the desktop interface.</p>
+ </div></details>
+ <details><summary>5.3 Network collectors</summary><div class="inside">
+  <p>Collectors observe traffic through an approved capture interface or a switch mirror port. TShark and Scapy help inspect packets and create useful summaries.</p>
+  <b>They collect or identify:</b><ul><li>Source and destination addresses.</li><li>Ports, traffic volume and connection duration.</li><li>Patterns such as port scanning and ARP spoofing.</li><li>Logs supplied by supported network devices.</li></ul>
+  <p>They send summaries and alerts to the backend rather than requiring the desktop app to inspect every packet itself.</p>
+ </div></details>
+ <details><summary>5.4 Detection engine</summary><div class="inside">
+  <p>This is the decision-making part. It uses three layers so that one method does not have to do everything.</p>
+  <ol><li><b>Rules:</b> clear conditions, such as more than 10 failed logins from one address within two minutes.</li><li><b>Statistical checks:</b> compare current behaviour with a normal level, such as a sudden increase in traffic.</li><li><b>Machine learning:</b> Random Forest helps classify known attack patterns; Isolation Forest helps identify unusual behaviour.</li></ol>
+  <p>Alerts should explain why they were raised and which detection layer raised them. Related events from different sources can be linked into one incident.</p>
+ </div></details>
+ <details><summary>5.5 Integrity and evidence</summary><div class="inside">
+  <p>Each event carries a signature and hash. The backend checks them before accepting the event. The verification result is stored with the event. Investigators can export evidence with information that helps show whether it was changed.</p>
+ </div></details>
+ <details><summary>5.6 Desktop application</summary><div class="inside">
+  <p>The desktop application is the main place where the administrator works. It will be built with PySide6 (Qt for Python).</p>
+  <ul><li>Security Overview</li><li>Endpoint Management</li><li>Network Operations</li><li>Wireless Security Center</li><li>Threat Detection and AI Analytics</li><li>Incident Response</li><li>Integrity Monitoring</li><li>Command Center</li><li>Reports and Forensics</li><li>System Settings</li></ul>
+  <p>The interface follows “summary first, detail on demand”: show the most important status and alerts first, then let the administrator open a record for more detail.</p>
+ </div></details>
+ <details><summary>5.7 Backend, database and user accounts</summary><div class="inside">
+  <p><b>FastAPI</b> provides the API that receives events and serves information to the desktop application. <b>Supabase PostgreSQL</b> stores users, devices, events, alerts, incidents and settings. <b>Supabase Auth</b> supports user accounts and roles.</p>
+  <p>The first version can process events directly in the backend. A message system such as NATS JetStream may be considered later if the workload grows; it is not required for the first version.</p>
+ </div></details>
+</section>
+
+<section class="section" id="example">
+ <h2>6. Example: what happens when an attack is detected?</h2>
+ <p>Imagine someone makes repeated login attempts against a monitored Linux computer. This is an example of how the pieces work together.</p>
+ <div class="flow">
+  <div class="step"><b>1. Activity</b>Several failed logins occur on a Linux machine.</div><div class="arrow">→</div>
+  <div class="step"><b>2. Agent</b>The Linux agent records the login events.</div><div class="arrow">→</div>
+  <div class="step"><b>3. Verification</b>The backend checks the agent identity and event signature.</div><div class="arrow">→</div>
+  <div class="step"><b>4. Detection</b>A rule checks whether the failure count crosses its threshold.</div><div class="arrow">→</div>
+  <div class="step"><b>5. Alert</b>The alert is saved and shown in the desktop app.</div>
+ </div>
+ <p>The administrator opens the alert to see the affected device, time, source information and reason for the alert. If other evidence exists, such as a network scan from the same source, the platform can link the clues to support investigation.</p>
+ <div class="callout warning"><b>Remember:</b> an alert is a warning that needs investigation. It should not automatically be described as proof of a successful compromise.</div>
+</section>
+
+<section class="section" id="build">
+ <h2>7. How we will implement it, step by step</h2>
+ <p>We will not attempt to build every feature at once. We will create a small working foundation, test it, and then add the next module. This reduces complexity and makes faults easier to find.</p>
+ <div class="grid">
+  <div class="card"><span class="tag">Phase 1</span><h3>Confirm requirements and prepare the lab</h3><p>Confirm what the first prototype must do. Prepare Windows and Linux test machines, the Kali workstation, network equipment, wireless equipment and backend environment.</p><p><b>Output:</b> working test environment and agreed feature list.</p></div>
+  <div class="card"><span class="tag">Phase 2</span><h3>Design the foundation</h3><p>Define the architecture, event format, database structure, API routes, device identity and user roles. Sketch the desktop screens.</p><p><b>Output:</b> technical design that guides development.</p></div>
+  <div class="card"><span class="tag">Phase 3</span><h3>Build the backend and database</h3><p>Create the FastAPI service, connect Supabase, set up authentication and roles, and create the first event-receiving and event-reading endpoints.</p><p><b>Output:</b> backend that can securely receive and store test events.</p></div>
+  <div class="card"><span class="tag">Phase 4</span><h3>Build one basic endpoint agent</h3><p>Start with a small agent that collects a limited set of events, formats them, signs them and sends them to the backend. Test it before adding more event types.</p><p><b>Output:</b> one end-to-end event path that works.</p></div>
+  <div class="card"><span class="tag">Phase 5</span><h3>Extend to Windows and Linux</h3><p>Add the remaining event types and make the agent run as a background service on the supported operating systems. Measure its CPU and memory use.</p><p><b>Output:</b> functioning endpoint monitoring agents.</p></div>
+  <div class="card"><span class="tag">Phase 6</span><h3>Add network monitoring</h3><p>Use TShark and Scapy to collect traffic summaries and identify selected patterns such as port scans and ARP spoofing.</p><p><b>Output:</b> network events visible in the backend.</p></div>
+  <div class="card"><span class="tag">Phase 7</span><h3>Add wireless monitoring</h3><p>Check Wi-Fi adapter compatibility early. Configure the dedicated sensor and Kismet. Compare observed access points with the approved list and test the selected wireless alerts.</p><p><b>Output:</b> wireless events and alerts delivered to the backend.</p></div>
+  <div class="card"><span class="tag">Phase 8</span><h3>Build detection and correlation</h3><p>Implement readable rules first, then statistical checks, then train and evaluate Random Forest and Isolation Forest models. Link related alerts where possible.</p><p><b>Output:</b> explainable detection results.</p></div>
+  <div class="card"><span class="tag">Phase 9</span><h3>Build the desktop control centre</h3><p>Connect the PySide6 screens to the backend. Add device views, alerts, incident details, integrity results and reports. Keep the interface clear and consistent.</p><p><b>Output:</b> an administrator can use one app to view the monitored environment.</p></div>
+  <div class="card"><span class="tag">Phase 10</span><h3>Add offline support and packaging</h3><p>Use SQLite to cache recent information and queue pending events/actions where appropriate. Synchronise when the connection returns. Package the application for Windows and Linux with PyInstaller.</p><p><b>Output:</b> installable prototype with basic offline behaviour.</p></div>
+  <div class="card"><span class="tag">Phase 11</span><h3>Test, measure and improve</h3><p>Run controlled simulations, compare detection approaches, test forged events, measure resource use and gather usability feedback.</p><p><b>Output:</b> results, limitations and evidence for the dissertation.</p></div>
+ </div>
+ <div class="callout"><b>Scope control:</b> the proposal places the Command Center and sensitive remote actions late in development, after the core modules are stable. If time is limited, this feature can be left for later without preventing evaluation of the main monitoring platform.</div>
+</section>
+
+<section class="section" id="security">
+ <h2>8. How we will protect DecentraEYES itself</h2>
+ <p>A security tool must also be protected. We will apply these controls:</p>
+ <table><thead><tr><th>Control</th><th>Plain-English meaning</th><th>Purpose</th></tr></thead><tbody>
+ <tr><td>Agent identity</td><td>Every agent or sensor has its own recognised identity.</td><td>Reject unknown senders.</td></tr>
+ <tr><td>TLS / mutual TLS</td><td>Connections are encrypted and both sides can verify identity where mutual TLS is used.</td><td>Protect data while travelling.</td></tr>
+ <tr><td>Signed events</td><td>The sender signs event data; the backend checks the signature.</td><td>Detect changed or forged events.</td></tr>
+ <tr><td>Least privilege</td><td>Only components that need special permissions receive them.</td><td>Reduce damage if a component is compromised.</td></tr>
+ <tr><td>User roles</td><td>Viewer, analyst and administrator have different permissions.</td><td>Limit who can perform sensitive actions.</td></tr>
+ <tr><td>Audit log</td><td>Important administrative actions are recorded.</td><td>Support accountability and investigation.</td></tr>
+ <tr><td>Secret protection</td><td>Keys and credentials are not placed directly in source code or ordinary unprotected files.</td><td>Reduce credential exposure.</td></tr>
+ </tbody></table>
+</section>
+
+<section class="section" id="offline">
+ <h2>9. What happens if the central server is unavailable?</h2>
+ <p>The platform should not become completely useless during a short connection failure.</p>
+ <ol><li>The agents continue local monitoring.</li><li>Events that cannot be delivered are kept in a local queue.</li><li>The desktop application can display recently cached information stored in SQLite.</li><li>When the connection returns, queued information is sent and synchronised.</li><li>Duplicate and conflicting records must be handled safely during synchronisation.</li></ol>
+ <div class="callout success"><b>Simple example:</b> if the backend connection drops for a short time, the administrator may not see new central alerts immediately, but local collection continues. Once the connection returns, queued events can be delivered for processing.</div>
+</section>
+
+<section class="section" id="testing">
+ <h2>10. How will we prove that it works?</h2>
+ <p>We will test DecentraEYES in an isolated laboratory. The proposal describes three Windows machines, two Ubuntu/Debian servers, a Kali Linux machine, an approved Wi-Fi access point, a test rogue access point, a dedicated wireless sensor, a backend host and a Supabase project.</p>
+ <div class="callout warning"><b>Safety rule:</b> all simulated attacks must remain inside the laboratory and use systems and networks we own or are authorised to test. Do not test against public or third-party networks.</div>
+ <h3>Attacks and events to simulate</h3>
+ <ul><li>Port scans and brute-force login attempts.</li><li>ARP spoofing.</li><li>Suspicious processes and unauthorised file changes.</li><li>Rogue access points and possible evil twin networks.</li><li>Deauthentication floods.</li></ul>
+ <h3>Measurements we will report</h3>
+ <table><thead><tr><th>Measure</th><th>What it tells us</th></tr></thead><tbody>
+ <tr><td>Recall / true positive rate</td><td>Of the real attacks, how many did the system detect?</td></tr>
+ <tr><td>False positive rate</td><td>How often did normal activity get incorrectly flagged?</td></tr>
+ <tr><td>Precision</td><td>Of the alerts raised, how many were genuine attack events?</td></tr>
+ <tr><td>F1-score</td><td>A combined measure of precision and recall.</td></tr>
+ <tr><td>Detection delay</td><td>How long did it take from the start of an attack to the alert?</td></tr>
+ <tr><td>Integrity rejection</td><td>How many deliberately forged or modified events did the backend reject?</td></tr>
+ <tr><td>Resource use</td><td>How much CPU, memory and network capacity did the agents use?</td></tr>
+ <tr><td>Usability / investigation time</td><td>Can users complete investigation tasks clearly and quickly?</td></tr>
+ <tr><td>Offline behaviour</td><td>Does local collection continue, and are queued events delivered correctly later?</td></tr>
+ </tbody></table>
+ <h3>Fair comparison of detection methods</h3>
+ <p>We will compare three versions using the same evaluation approach:</p>
+ <div class="grid three"><div class="card"><h3>Rules only</h3><p>Uses predefined conditions.</p></div><div class="card"><h3>Machine learning only</h3><p>Uses trained models to classify or flag unusual behaviour.</p></div><div class="card"><h3>Hybrid</h3><p>Combines rules, statistical checks and machine learning.</p></div></div>
+ <p>For machine learning, the proposal identifies UNSW-NB15 and CICIDS2017 public datasets, together with labelled data generated in the laboratory. Data will be cleaned, converted into features and separated into training, validation and test sets. Results must be reported honestly; high accuracy on a dataset alone does not prove real-world effectiveness.</p>
+</section>
+
+<section class="section" id="scope">
+ <h2>11. What is included — and what is not?</h2>
+ <div class="grid">
+  <div class="card"><h3>Included in this study</h3><ul><li>Windows 10/11 and selected Linux distributions (Ubuntu, Debian and Kali).</li><li>Endpoint, network and IEEE 802.11 Wi-Fi monitoring.</li><li>Selected common attacks and suspicious events.</li><li>Hybrid detection using rules, statistics and machine learning.</li><li>Controlled laboratory evaluation and public datasets.</li></ul></div>
+  <div class="card"><h3>Outside the current scope</h3><ul><li>Android and iOS monitoring.</li><li>macOS monitoring.</li><li>Cloud-native workloads.</li><li>Full automatic blocking of attacks in production.</li><li>Testing on networks without permission.</li></ul></div>
+ </div>
+ <p class="small">These boundaries keep the research achievable and make the evaluation more focused.</p>
+</section>
+
+<section class="section" id="checklist">
+ <h2>12. Interactive implementation checklist</h2>
+ <p>Use this checklist to track the work. Your progress is saved in this browser on this device.</p>
+ <div class="progressbar"><div id="progress"></div></div><p id="progressText" class="small">0 of 22 tasks completed</p>
+ <div class="checklist" id="tasks">
+  <label><input type="checkbox"><span>Confirm the first-version requirements and priorities.</span></label>
+  <label><input type="checkbox"><span>Prepare the isolated Windows, Linux and Kali test environment.</span></label>
+  <label><input type="checkbox"><span>Check that the wireless adapter supports monitor mode.</span></label>
+  <label><input type="checkbox"><span>Define the architecture and event JSON format.</span></label>
+  <label><input type="checkbox"><span>Design the database tables and access roles.</span></label>
+  <label><input type="checkbox"><span>Create the FastAPI backend project.</span></label>
+  <label><input type="checkbox"><span>Connect the backend to Supabase PostgreSQL and Auth.</span></label>
+  <label><input type="checkbox"><span>Implement agent identity and event-signature verification.</span></label>
+  <label><input type="checkbox"><span>Build and test a basic Linux monitoring agent.</span></label>
+  <label><input type="checkbox"><span>Build and test a basic Windows monitoring agent.</span></label>
+  <label><input type="checkbox"><span>Add login, process, file and connection monitoring.</span></label>
+  <label><input type="checkbox"><span>Add local event queues for temporary connection failures.</span></label>
+  <label><input type="checkbox"><span>Build network collection using TShark and Scapy.</span></label>
+  <label><input type="checkbox"><span>Build the wireless sensor using Kismet.</span></label>
+  <label><input type="checkbox"><span>Implement and test readable detection rules.</span></label>
+  <label><input type="checkbox"><span>Add statistical checks and event correlation.</span></label>
+  <label><input type="checkbox"><span>Prepare datasets and evaluate Random Forest and Isolation Forest.</span></label>
+  <label><input type="checkbox"><span>Build the PySide6 desktop dashboard and modules.</span></label>
+  <label><input type="checkbox"><span>Add SQLite cache and synchronisation behaviour.</span></label>
+  <label><input type="checkbox"><span>Package and test the application on Windows and Linux.</span></label>
+  <label><input type="checkbox"><span>Run controlled attack simulations and record measurements.</span></label>
+  <label><input type="checkbox"><span>Analyse results, limitations and usability feedback for the dissertation.</span></label>
+ </div>
+ <p><button class="secondary" id="resetTasks" type="button">Reset checklist</button></p>
+</section>
+
+<section class="section" id="glossary">
+ <h2>13. Simple glossary</h2>
+ <table><tbody>
+ <tr><th>Agent</th><td>A small program that runs on a computer and reports security events.</td></tr>
+ <tr><th>Backend</th><td>The central service that receives, checks and processes information.</td></tr>
+ <tr><th>Endpoint</th><td>A computer or server connected to the network.</td></tr>
+ <tr><th>Telemetry</th><td>Information collected by agents and sensors and sent to the monitoring platform.</td></tr>
+ <tr><th>JSON</th><td>A standard text format for organising and exchanging data.</td></tr>
+ <tr><th>API</th><td>A defined way for software components to communicate.</td></tr>
+ <tr><th>HIDS</th><td>Host-based intrusion detection: monitoring activity inside a computer.</td></tr>
+ <tr><th>NIDS</th><td>Network-based intrusion detection: monitoring network traffic.</td></tr>
+ <tr><th>WIDS</th><td>Wireless intrusion detection: monitoring Wi-Fi activity.</td></tr>
+ <tr><th>Rogue access point</th><td>An unauthorised Wi-Fi access point.</td></tr>
+ <tr><th>Evil twin</th><td>A fake Wi-Fi network that imitates the name of a trusted network.</td></tr>
+ <tr><th>False positive</th><td>A normal event incorrectly reported as suspicious.</td></tr>
+ <tr><th>Recall</th><td>The share of actual attack events that the system successfully detects.</td></tr>
+ <tr><th>Signature</th><td>A cryptographic proof used to check who sent data and whether it was changed.</td></tr>
+ <tr><th>Hybrid architecture</th><td>Some monitoring work happens locally, while shared analysis and storage happen centrally.</td></tr>
+ </tbody></table>
+</section>
+
+<section class="section" id="quiz">
+ <h2>14. Check your understanding</h2>
+ <p>Answer these short questions to check whether the implementation makes sense. Select an answer and press “Check answers”.</p>
+ <form id="quizForm">
+  <div class="quizq"><p>1. What is the main purpose of the desktop application?</p>
+   <label><input type="radio" name="q1" value="a"> To replace every monitoring component and capture all traffic itself</label>
+   <label><input type="radio" name="q1" value="b"> To act as the administrator's central control centre</label>
+   <label><input type="radio" name="q1" value="c"> To provide Wi-Fi internet access</label></div>
+  <div class="quizq"><p>2. Which component watches Wi-Fi activity?</p>
+   <label><input type="radio" name="q2" value="a"> Wireless sensor using Kismet</label>
+   <label><input type="radio" name="q2" value="b"> Supabase Auth</label>
+   <label><input type="radio" name="q2" value="c"> Desktop report exporter</label></div>
+  <div class="quizq"><p>3. Why does the backend verify an event's signature?</p>
+   <label><input type="radio" name="q3" value="a"> To make the dashboard colourful</label>
+   <label><input type="radio" name="q3" value="b"> To reduce the size of the database</label>
+   <label><input type="radio" name="q3" value="c"> To check the event's origin and detect changes</label></div>
+  <div class="quizq"><p>4. What should happen when the central backend is temporarily unavailable?</p>
+   <label><input type="radio" name="q4" value="a"> All monitoring must stop permanently</label>
+   <label><input type="radio" name="q4" value="b"> Local collection continues and queued events can be sent later</label>
+   <label><input type="radio" name="q4" value="c"> The application should delete all cached information</label></div>
+  <div class="quizq"><p>5. Where will simulated attacks be carried out?</p>
+   <label><input type="radio" name="q5" value="a"> On any nearby public Wi-Fi</label>
+   <label><input type="radio" name="q5" value="b"> On real organisations without asking</label>
+   <label><input type="radio" name="q5" value="c"> In an isolated, authorised laboratory</label></div>
+  <button type="button" id="checkQuiz">Check answers</button>
+  <div id="quizResult" class="feedback" aria-live="polite"></div>
+ </form>
+</section>
+
+<section class="section">
+ <h2>Final implementation principle</h2>
+ <p>Build one reliable path first: <b>one agent collects one event, signs it, sends it to the backend, the backend verifies and stores it, and the desktop app displays it.</b> Once that complete path works, extend it to more event types, operating systems, network monitoring and Wi-Fi monitoring. Then improve detection, offline support, usability and packaging.</p>
+ <p>This approach keeps the project understandable, testable and achievable while staying aligned with the research objectives.</p>
+ <p class="small"><b>Source basis:</b> This guide is adapted from the uploaded DecentraEYES M.Tech Dissertation Proposal, especially Chapter 1 (problem and objectives), Chapter 3 (architecture, technology choices, modules and evaluation), and the expected-results section. It explains the proposal in simpler implementation language; it does not claim that the system has already been built or tested.</p>
+ <button type="button" onclick="window.print()">Print / Save as PDF</button>
+</section>
+</main>
+</div>
+<footer>DecentraEYES • Interactive implementation guide • Prepared from the research proposal</footer>
+<script>
+const taskBox=document.getElementById('tasks');
+const checks=[...taskBox.querySelectorAll('input[type=checkbox]')];
+const key='decentraeyes-guide-checklist-v1';
+function updateProgress(){
+ const done=checks.filter(c=>c.checked).length;
+ document.getElementById('progress').style.width=(done/checks.length*100)+'%';
+ document.getElementById('progressText').textContent=`${done} of ${checks.length} tasks completed (${Math.round(done/checks.length*100)}%)`;
+ checks.forEach(c=>c.parentElement.classList.toggle('done',c.checked));
+ try{localStorage.setItem(key,JSON.stringify(checks.map(c=>c.checked)))}catch(e){}
+}
+try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(Array.isArray(saved))checks.forEach((c,i)=>c.checked=!!saved[i])}catch(e){}
+checks.forEach(c=>c.addEventListener('change',updateProgress));updateProgress();
+document.getElementById('resetTasks').addEventListener('click',()=>{checks.forEach(c=>c.checked=false);updateProgress()});
+document.getElementById('checkQuiz').addEventListener('click',()=>{
+ const answers={q1:'b',q2:'a',q3:'c',q4:'b',q5:'c'};
+ let score=0,answered=0;
+ Object.entries(answers).forEach(([q,a])=>{const selected=document.querySelector(`input[name="${q}"]:checked`);if(selected){answered++;if(selected.value===a)score++}});
+ const result=document.getElementById('quizResult');
+ result.textContent=answered<5?`You answered ${answered} of 5 questions. Please answer all questions. Current score: ${score}/5.`:`Your score: ${score}/5. ${score===5?'Excellent — you understand the main implementation flow.':'Review the sections above and try again.'}`;
+ result.style.color=score===5?'#16734b':'#9a5b00';
+});
+const links=[...document.querySelectorAll('.navlink')];
+const sections=links.map(a=>document.querySelector(a.getAttribute('href')));
+const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){links.forEach((a,i)=>a.classList.toggle('active',sections[i]===entry.target))}}),{rootMargin:'-20% 0px -70% 0px'});
+sections.forEach(s=>s&&observer.observe(s));
+</script>
+</body></html>

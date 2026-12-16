@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content =
+        localStorage.getItem("color-scheme") ?? "light dark";
+    } catch (_) {}
+  </script>
+  <title>DecentraEYES Control Centre</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Mandatory Authentication & First-Run Owner Setup Gate -->
+  <section id="auth-gate" class="auth-gate" aria-labelledby="auth-title">
+    <div class="auth-card card">
+      <div class="auth-brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 3L5 8.5v9c0 8.1 5.5 14.3 13 16 7.5-1.7 13-7.9 13-16v-9L18 3z"/>
+            <path d="M8.5 18.5c2.6-3.8 5.9-5.5 9.5-5.5s6.9 1.7 9.5 5.5c-2.6 3.8-5.9 5.5-9.5 5.5s-6.9-1.7-9.5-5.5z"/>
+            <circle cx="18" cy="18.5" r="2.6" fill="currentColor"/>
+          </svg>
+        </span>
+        <div>
+          <h1 id="auth-title">DecentraEYES Sign In</h1>
+          <p class="muted">Enterprise IDPS, endpoint telemetry, and host verification.</p>
+        </div>
+      </div>
+
+      <div id="auth-setup-banner" class="setup-notice" hidden>
+        <strong>First-Time Setup Detected:</strong> This Hub has no user accounts yet. Click <strong>Create Account</strong> below to create your Owner (Admin) login.
+      </div>
+
+      <form id="login-form" class="stack-form">
+        <div class="field">
+          <label for="login-hub">Central Hub URL</label>
+          <input id="login-hub" name="hubUrl" type="url" value="http://127.0.0.1:8000" spellcheck="false" required>
+        </div>
+        <div class="field">
+          <label for="login-username">Username</label>
+          <input id="login-username" name="username" type="text" autocomplete="username" spellcheck="false" autocapitalize="none" required autofocus>
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <div class="password-wrap">
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+            <button type="button" id="toggle-pw-btn" class="btn btn-secondary btn-sm">Show</button>
+          </div>
+        </div>
+        <p id="login-error" class="error-text" role="alert"></p>
+        <div class="row-actions">
+          <button type="submit" id="sign-in-btn" class="btn btn-primary">Sign In</button>
+          <button type="button" id="open-signup-btn" class="btn btn-secondary">Create Account</button>
+          <button type="button" id="start-hub-btn" class="btn btn-secondary">Start Local Hub</button>
+        </div>
+      </form>
+      <p id="auth-app-meta" class="muted meta-small"></p>
+    </div>
+  </section>
+
+  <!-- Authenticated 12-Module Control Centre -->
+  <div id="app-shell" class="app-shell" hidden>
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 3L5 8.5v9c0 8.1 5.5 14.3 13 16 7.5-1.7 13-7.9 13-16v-9L18 3z"/>
+            <path d="M9 18.5c2.4-3.5 5.5-5.2 9-5.2s6.6 1.7 9 5.2c-2.4 3.5-5.5 5.2-9 5.2s-6.6-1.7-9-5.2z"/>
+            <circle cx="18" cy="18.5" r="2.4" fill="currentColor"/>
+          </svg>
+        </span>
+        <div class="brand-copy">
+          <strong>DecentraEYES</strong>
+          <small>Verified Host IDPS</small>
+        </div>
+      </div>
+
+      <nav id="nav-list" class="nav-list">
+        <button type="button" class="nav-item active" data-view="dashboard">
+          <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
+          <span class="nav-label">Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-view="endpoints">
+          <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+          <span class="nav-label">Verified Hosts</span>
+          <span id="seat-badge" class="pill-count" hidden>0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="networks">
+          <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4.5m0 0l-5.5 4.5m5.5-4.5l5.5 4.5"/></svg></span>
+          <span class="nav-label">Networks</span>
+        </button>
+        <button type="button" class="nav-item" data-view="wireless">
+          <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8.82a15 15 0 0 1 20 0M5 12.859a10 10 0 0 1 14 0M8.5 16.429a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg></span>
+          <span class="nav-label">Wireless Security</span>
+        </button>
+        <button type="button" class="nav-item" data-view="prevention">
+          <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L4 5.5v6c0 5.3 3.4 9.5 8 10.5 4.6-1 8-5.2 8-10.5v-6L12 2z"/><path d="M9 9l6 6m0-6l-6 6"/></svg></span>
+          <span class="nav-label">Intrusion Prevention</span>
+        </button>
+        <button type="button" class="nav-item" data-view="detection">
+          <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4.5v5c0 4.5-3.4 8.2-8 9.5-4.6-1.3-8-5-8-9.5v-5L12 3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <span class="nav-label">Threat Rules</span>
+          <span id="alert-badge" class="pill-count" hidden>0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="ai">
+          <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9zM9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg></span>
+          <span class="nav-label">AI &amp; Learning</span>
+        </button>
+        <button type="button" class="nav-item" data-view="incidents">
+          <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4m0 4h.01"/></svg></span>
+          <span class="nav-label">Incidents</span>
+          <span id="inc-badge" class="pill-count" hidden>0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="integrity">
+          <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+          <span class="nav-label">Integrity &amp; FIM</span>
+        </button>
+        <button type="button" class="nav-item" data-view="commands">
+          <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></span>
+          <span class="nav-label">Remote Actions</span>
+        </button>
+        <button type="button" class="nav-item" data-view="reports">
+          <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+          <span class="nav-label">Reports &amp; Forensics</span>
+        </button>
+        <button type="button" class="nav-item" data-view="settings">
+          <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <span class="nav-label">Settings &amp; Links</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="health-box" class="health-box">
+          <div class="health-head">
+            <span class="dot-ok" id="health-dot"></span>
+            <div>
+              <strong id="health-title">System Healthy</strong>
+              <small id="health-sub">All sensors operational</small>
+            </div>
+          </div>
+          <svg id="ecg-svg" viewBox="0 0 180 28" width="100%" height="26" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline id="ecg-line" points="0,15 32,15 44,15 52,5 60,24 68,10 76,15 118,15 128,6 136,22 144,12 152,15 180,15"/>
+          </svg>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <button type="button" id="collapse-sidebar-btn" class="btn btn-secondary btn-icon" aria-label="Toggle navigation sidebar">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="global-search" type="search" placeholder="Search devices, IPs or alerts..." aria-label="Search telemetry">
+        </div>
+        <div class="topbar-right">
+          <span id="conn-status-pill" class="status-inline"><span class="dot-ok"></span> Online</span>
+          <button type="button" id="topbar-bell-btn" class="btn btn-secondary btn-sm" aria-label="View alerts">
+            Alerts <span id="topbar-alert-num" class="badge-num">0</span>
+          </button>
+          <label class="inline-chk"><input type="checkbox" id="auto-refresh-chk" checked> Auto-sync</label>
+          <button type="button" id="refresh-now-btn" class="btn btn-secondary btn-sm">Sync</button>
+          <button type="button" id="check-update-btn" class="btn btn-secondary btn-sm">Updates</button>
+          <button type="button" id="theme-toggle-btn" class="btn btn-secondary btn-sm">Theme</button>
+          <span id="user-pill" class="user-pill">Signed in</span>
+          <button type="button" id="change-pw-open-btn" class="btn btn-secondary btn-sm">Password</button>
+          <button type="button" id="logout-btn" class="btn btn-danger btn-sm">Sign Out</button>
+        </div>
+      </header>
+
+      <div id="update-banner" class="update-banner" hidden>
+        <span id="update-banner-text">New DecentraEYES update available.</span>
+        <button type="button" id="install-update-btn" class="btn btn-primary btn-sm">Download &amp; Install Update</button>
+      </div>
+
+      <div id="toast-bar" class="toast-bar" aria-live="polite"></div>
+
+      <main class="view-container">
+        <!-- MODULE 1: Dashboard (Authentic Metabase Light Mode + Authentic DataV NOC Dark Mode) -->
+        <section id="view-dashboard" class="view active">
+          <!-- LIGHT MODE: Metabase IT Monitoring Dashboard -->
+          <div class="dash-light-shell">
+            <div class="mb-header-row">
+              <div>
+                <h2 class="mb-title">IT &amp; Security Monitoring Dashboard</h2>
+                <div class="mb-filters">
+                  <span class="mb-pill" id="mb-scope-pill">Now</span>
+                  <span class="mb-pill" id="mb-mode-pill">Hybrid IDPS</span>
+                  <span class="mb-pill" id="mb-ips-pill">IPS: Balanced</span>
+                  <button type="button" id="mb-scan-net-btn" class="btn btn-primary btn-sm">Scan Network</button>
+                  <button type="button" id="mb-scan-wifi-btn" class="btn btn-secondary btn-sm">Scan Wi-Fi</button>
+                  <button type="button" id="mb-add-host-btn" class="btn btn-secondary btn-sm">Add Verified Host</button>
+                </div>
+              </div>
+              <span class="muted meta-small" id="mb-portal-label">Connected to Local Hub</span>
+            </div>
+
+            <div class="mb-section-label">1 · Estate &amp; security status now</div>
+            <div class="mb-kpi-grid">
+              <div class="mb-kpi"><small>Hosts monitored</small><strong id="mb-kpi-hosts">0</strong></div>
+              <div class="mb-kpi mb-kpi-alert"><small>Threats open</small><strong id="mb-kpi-threats">0</strong></div>
+              <div class="mb-kpi"><small>Pending seats</small><strong id="mb-kpi-pending">0</strong></div>
+              <div class="mb-kpi"><small>Protection score</small><strong id="mb-kpi-prot">100%</strong></div>
+              <div class="mb-kpi"><small>Blocked IPs</small><strong id="mb-kpi-blocks">0</strong></div>
+              <div class="mb-kpi"><small>Events verified</small><strong id="mb-kpi-events">0</strong></div>
+            </div>
+
+            <article class="card">
+              <h4>What needs attention</h4>
+              <ul id="mb-attention-list" class="mb-attention-list"></ul>
+            </article>
+
+            <div class="grid-two">
+              <article class="card">
+                <h4>Host &amp; endpoint status by class</h4>
+                <div class="table-wrapper">
+                  <table>
+                    <thead><tr><th>Class</th><th>Monitored</th><th>Up</th><th>Pending</th><th>Down / Off</th><th>Up %</th></tr></thead>
+                    <tbody id="mb-class-tbody"></tbody>
+                  </table>
+                </div>
+              </article>
+              <article class="card">
+                <h4>Active alerts &amp; risk by source</h4>
+                <div class="mb-donut-wrap">
+                  <div id="mb-donut-legend" class="mb-donut-legend"></div>
+                  <div id="mb-donut-svg"></div>
+                </div>
+              </article>
+            </div>
+
+            <div class="mb-section-label">2 · Alerts &amp; availability</div>
+            <div class="grid-two">
+              <article class="card">
+                <h4>Alerts &amp; events per window by severity</h4>
+                <div id="mb-stacked-bar-svg" class="chart-host"></div>
+              </article>
+              <article class="card">
+                <h4>Baseline health &amp; verification rate over time</h4>
+                <div id="mb-avail-line-svg" class="chart-host"></div>
+              </article>
+            </div>
+
+            <article class="card">
+              <h4>Core security sensor status</h4>
+              <div class="table-wrapper">
+                <table>
+                  <thead><tr><th>Service / Sensor</th><th>Status</th><th>Active Note</th><th>Coverage</th></tr></thead>
+                  <tbody id="mb-services-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <div class="mb-section-label">3 · Network &amp; capacity</div>
+            <div class="grid-two">
+              <article class="card">
+                <h4>Network activity by volume &amp; sockets</h4>
+                <div id="mb-net-line-svg" class="chart-host"></div>
+              </article>
+              <article class="card">
+                <h4>Protocol &amp; port traffic share</h4>
+                <div id="mb-proto-hbar-svg" class="chart-host"></div>
+              </article>
+            </div>
+
+            <article class="card">
+              <h4>Monitored endpoints &amp; discovered LAN hosts</h4>
+              <div class="table-wrapper">
+                <table>
+                  <thead><tr><th>Hostname / IP</th><th>Platform / Kind</th><th>CPU %</th><th>RAM %</th><th>Interface</th><th>Status</th></tr></thead>
+                  <tbody id="mb-hosts-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+
+          <!-- DARK MODE: DataV NOC Big-Screen Dashboard -->
+          <div class="dash-dark-shell">
+            <div class="dv-topbar">
+              <div class="row-actions">
+                <button type="button" id="dv-scan-net-btn" class="btn btn-primary btn-sm">Scan LAN</button>
+                <button type="button" id="dv-scan-wifi-btn" class="btn btn-secondary btn-sm">Scan Wi-Fi</button>
+                <button type="button" id="dv-add-host-btn" class="btn btn-secondary btn-sm">Add Verified Host</button>
+              </div>
+              <h2 class="dv-topbar-title">DecentraEYES Security Dashboard</h2>
+              <div class="dv-clock" id="dv-clock">2026-12-16 09:00:00</div>
+            </div>
+
+            <div class="dv-top-row">
+              <article class="card">
+                <h3 class="dv-panel-title">Verified Endpoints</h3>
+                <div id="dv-ring-endpoints" class="chart-host"></div>
+                <div class="dv-ring-stats">
+                  <div>Online<strong id="dv-ep-on">0</strong></div>
+                  <div>Total Seats<strong id="dv-ep-tot">0</strong></div>
+                </div>
+              </article>
+
+              <article class="card">
+                <h3 class="dv-panel-title">LAN &amp; Wireless</h3>
+                <div id="dv-ring-wireless" class="chart-host"></div>
+                <div class="dv-ring-stats">
+                  <div>LAN / VMs<strong id="dv-net-cnt">0</strong></div>
+                  <div>Wi-Fi APs<strong id="dv-wifi-cnt">0</strong></div>
+                </div>
+              </article>
+
+              <article class="card">
+                <h3 class="dv-panel-title">Daily Security Statistics</h3>
+                <div class="dv-daily-grid">
+                  <div class="dv-stat-item">
+                    <span class="dv-hex-badge">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+                    </span>
+                    <div><small>Verified Events</small><strong id="dv-verified-cnt">0</strong></div>
+                  </div>
+                  <div class="dv-stat-item">
+                    <span class="dv-hex-badge">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L4 5.5v6c0 5.3 3.4 9.5 8 10.5 4.6-1 8-5.2 8-10.5v-6L12 2z"/></svg>
+                    </span>
+                    <div><small>Open Threats</small><strong id="dv-threat-cnt">0</strong></div>
+                  </div>
+                  <div><small class="muted">Active IPS Blocks</small><div class="dv-stat-sub" id="dv-ips-cnt">0 blocked</div></div>
+                  <div><small class="muted">Noise Suppressed</small><div class="dv-stat-sub" id="dv-fp-cnt">0 suppressed</div></div>
+                </div>
+              </article>
+
+              <article class="card">
+                <h3 class="dv-panel-title">Sensor Activity &amp; Spike Monitor</h3>
+                <div id="dv-sop-bars-svg" class="chart-host"></div>
+              </article>
+            </div>
+
+            <div class="dv-bottom-row">
+              <div class="dv-col">
+                <article class="card">
+                  <h3 class="dv-panel-title">Telemetry &amp; Threat Trend</h3>
+                  <div id="dv-trend-line-svg" class="chart-host"></div>
+                </article>
+              </div>
+
+              <div class="dv-col">
+                <article class="card">
+                  <h3 class="dv-panel-title">Defense Subsystem Proportions</h3>
+                  <div class="dv-gauges-3" id="dv-gauges-3-host"></div>
+                </article>
+                <article class="card dv-horizon-hero">
+                  <div class="dv-horizon-arc"></div>
+                  <div>
+                    <div class="dv-hero-label">Total Inspected Events &amp; Flows</div>
+                    <div class="dv-hero-num" id="dv-hero-total">0</div>
+                  </div>
+                </article>
+              </div>
+
+              <div class="dv-col">
+                <article class="card">
+                  <h3 class="dv-panel-title">Detection Risk Funnel</h3>
+                  <div id="dv-funnel-svg" class="chart-host"></div>
+                </article>
+                <article class="card">
+                  <h3 class="dv-panel-title">Live Host &amp; Alert Matrix</h3>
+                  <div class="table-wrapper" style="max-block-size:190px;">
+                    <table>
+                      <thead><tr><th>Time</th><th>Device</th><th>Source IP</th><th>Type</th><th>Status</th></tr></thead>
+                      <tbody id="dv-matrix-tbody"></tbody>
+                    </table>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 2: Verified Hosts, Pending Seat Requests, & Decentralized Connect Wizard -->
+        <section id="view-endpoints" class="view">
+          <div class="section-head">
+            <div class="tabs-inline">
+              <button type="button" class="btn btn-secondary ep-tab active" data-eptab="inventory">Verified Hosts</button>
+              <button type="button" class="btn btn-secondary ep-tab" data-eptab="seats">Pending Seat Requests (<span id="pending-tab-num">0</span>)</button>
+              <button type="button" class="btn btn-secondary ep-tab" data-eptab="connect">Add Verified Host / VirtualBox</button>
+            </div>
+            <div class="row-actions">
+              <button type="button" id="ep-export-csv-btn" class="btn btn-secondary btn-sm">Export CSV</button>
+              <button type="button" id="download-bundle-btn" class="btn btn-primary btn-sm">Download Connector Bundle (.zip)</button>
+            </div>
+          </div>
+
+          <div id="ep-panel-inventory" class="endpoints-layout">
+            <aside class="card filter-sidebar">
+              <h3>Filters</h3>
+              <label class="chk-row"><input type="checkbox" id="flt-online" checked> Online / Connected</label>
+              <label class="chk-row"><input type="checkbox" id="flt-offline" checked> Offline / Pending</label>
+              <label class="chk-row"><input type="checkbox" id="flt-attention"> High CPU / Attention</label>
+              <hr class="sep">
+              <h4>Operating System</h4>
+              <label class="chk-row"><input type="checkbox" id="flt-win" checked> Windows (10 / 11 / Server)</label>
+              <label class="chk-row"><input type="checkbox" id="flt-linux" checked> Linux (Ubuntu / Debian / Kali)</label>
+              <hr class="sep">
+              <h4>Agent Role</h4>
+              <select id="flt-role">
+                <option value="all">All Types</option>
+                <option value="endpoint_linux">Linux Endpoint</option>
+                <option value="endpoint_windows">Windows Endpoint</option>
+                <option value="network_collector">Network Collector</option>
+                <option value="wireless_sensor">Wireless Sensor</option>
+              </select>
+            </aside>
+
+            <div class="ep-main">
+              <div class="card">
+                <div class="section-head">
+                  <input id="ep-search" type="search" placeholder="Search computers, IP addresses, or OS...">
+                  <div class="row-actions">
+                    <select id="ep-action-select" aria-label="Device action">
+                      <option value="collect_snapshot">Refresh Status Snapshot</option>
+                      <option value="fim_rescan">Check File Integrity (FIM)</option>
+                      <option value="heartbeat_check">Verify Agent Signature</option>
+                      <option value="flag_device">Mark for Review</option>
+                      <option value="isolate_host">Isolate Host</option>
+                    </select>
+                    <button type="button" id="ep-run-action-btn" class="btn btn-primary btn-sm">Run Action</button>
+                  </div>
+                </div>
+                <div tabindex="0" role="region" aria-label="Endpoints Table" class="table-wrapper">
+                  <table>
+                    <thead><tr><th>Status</th><th>OS</th><th>Device Name</th><th>Health</th><th>IP Address</th><th>CPU / RAM</th><th>Last Check-In</th><th>Control</th></tr></thead>
+                    <tbody id="devices-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="card" id="ep-inspector-card">
+                <h3>Device Inspector</h3>
+                <p id="ep-inspector-text" class="muted">Select any device row above to inspect host details, metrics, and recent events.</p>
+              </div>
+            </div>
+          </div>
+
+          <div id="ep-panel-seats" class="card" hidden>
+            <h3>Pending Seat Requests (Grant Permission to Verified Hosts)</h3>
+            <p class="muted">Every new laptop, server, or VirtualBox VM requesting to join your DecentraEYES mesh appears here until you click Grant Permission.</p>
+            <div tabindex="0" role="region" aria-label="Pending Seats" class="table-wrapper">
+              <table>
+                <thead><tr><th>Agent ID</th><th>Computer Name</th><th>OS</th><th>IP Address</th><th>Status</th><th>Decision</th></tr></thead>
+                <tbody id="pending-seats-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="ep-panel-connect" class="card" hidden>
+            <h3>Add a Verified Host (Same Wi-Fi, Ubuntu, Windows, or VirtualBox / VMware VM)</h3>
+            <p class="muted">
+              Because DecentraEYES is decentralized, each laptop or VM runs a tiny lightweight connector that proves its identity with an Ed25519 key and knocks on your Hub. Choose your Hub address below and run the command on the machine you want to monitor:
+            </p>
+            <div id="hub-addresses-list" class="host-addr-grid"></div>
+            <div class="tabs-inline" style="margin-top:8px;">
+              <button type="button" class="btn btn-secondary btn-sm js-conn-tab active" data-conntab="linux">Ubuntu / Linux Laptop or VM</button>
+              <button type="button" class="btn btn-secondary btn-sm js-conn-tab" data-conntab="windows">Windows 10/11 PC or VM</button>
+              <button type="button" class="btn btn-secondary btn-sm js-conn-tab" data-conntab="vbox">VirtualBox Setup Guide</button>
+            </div>
+            <pre id="connect-cmd-hint" class="code-box"></pre>
+            <p id="connect-extra-note" class="muted meta-small"></p>
+            <div class="row-actions" style="margin-top:8px;">
+              <button type="button" id="copy-connect-cmd-btn" class="btn btn-primary">Copy Command</button>
+              <button type="button" id="goto-pending-seats-btn" class="btn btn-good">Go to Pending Seat Requests</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 3: Networks & Flow Probe -->
+        <section id="view-networks" class="view">
+          <div class="section-head">
+            <h3>Flow Probe &amp; Live Network Discovery</h3>
+            <div class="row-actions">
+              <button type="button" id="scan-lan-btn" class="btn btn-primary">Scan LAN &amp; VMs Now</button>
+              <button type="button" id="refresh-live-net-btn" class="btn btn-secondary">Refresh Live Sockets</button>
+            </div>
+          </div>
+
+          <div class="kpi-strip-5">
+            <div class="card kpi-mini"><small>Observed Bytes</small><strong id="net-kpi-bytes">0</strong></div>
+            <div class="card kpi-mini"><small>Packets Analyzed</small><strong id="net-kpi-pkts">0</strong></div>
+            <div class="card kpi-mini"><small>Discovered LAN/VM Hosts</small><strong id="net-kpi-hosts">0</strong></div>
+            <div class="card kpi-mini"><small>Active Sockets</small><strong id="net-kpi-socks">0</strong></div>
+            <div class="card kpi-mini"><small>ARP Conflicts</small><strong id="net-kpi-arp">0</strong></div>
+          </div>
+
+          <div class="net-probe-grid">
+            <div class="net-probe-left">
+              <article class="card">
+                <div class="section-head"><h3>Overview of Network Traffic</h3><span class="muted" id="arp-status-text">Checking ARP...</span></div>
+                <div id="net-flow-chart" class="chart-host"></div>
+              </article>
+              <article class="card">
+                <h3>Port &amp; Socket Activity Heat Matrix</h3>
+                <div id="net-hex-grid" class="hex-host"></div>
+              </article>
+            </div>
+            <div class="net-probe-right">
+              <article class="card">
+                <h3>Protocol Traffic Domain</h3>
+                <div id="net-bubbles-svg" class="chart-host"></div>
+              </article>
+              <article class="card">
+                <h3>Session Protocol Ranking</h3>
+                <div tabindex="0" role="region" aria-label="Protocols" class="table-wrapper">
+                  <table>
+                    <thead><tr><th>Protocol</th><th>Volume / Count</th></tr></thead>
+                    <tbody id="net-proto-tbody"></tbody>
+                  </table>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <div class="grid-two">
+            <article class="card">
+              <h3>Discovered LAN &amp; Virtual Machine Hosts</h3>
+              <div tabindex="0" role="region" aria-label="LAN Hosts" class="table-wrapper">
+                <table>
+                  <thead><tr><th>IP Address</th><th>MAC Address</th><th>Hostname</th><th>Kind</th><th>Interface</th><th>IPS</th></tr></thead>
+                  <tbody id="lan-hosts-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+            <article class="card">
+              <h3>Live Host Sockets</h3>
+              <div tabindex="0" role="region" aria-label="Live Sockets" class="table-wrapper">
+                <table>
+                  <thead><tr><th>Local Socket</th><th>Remote IP</th><th>Port</th><th>State</th><th>PID</th></tr></thead>
+                  <tbody id="live-conns-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- MODULE 4: Wireless Security / Wi-Fi Monitor -->
+        <section id="view-wireless" class="view">
+          <div class="section-head">
+            <h3>WiFi Monitor &amp; Evil-Twin Guard</h3>
+            <div class="row-actions">
+              <button type="button" id="scan-wifi-btn" class="btn btn-primary">Scan Nearby Wi-Fi</button>
+            </div>
+          </div>
+
+          <div class="wifi-grid">
+            <article class="card">
+              <div class="section-head"><h3>RSSI Signal Spectrum</h3><strong id="wifi-top-rssi" class="muted">- dBm</strong></div>
+              <div id="wifi-spectrum-svg" class="chart-host"></div>
+            </article>
+
+            <div class="wifi-center">
+              <article class="card">
+                <div class="section-head"><h3>Wireless &amp; Access Point Topology</h3><span class="muted" id="wifi-topo-summary">0 APs observed</span></div>
+                <div id="wifi-topology-svg" class="chart-host"></div>
+              </article>
+              <div class="wifi-subcharts">
+                <article class="card"><h4>Traffic Volume</h4><div id="wifi-vol-svg"></div></article>
+                <article class="card"><h4>Deauth &amp; Threat Events</h4><div id="wifi-atk-svg"></div></article>
+                <article class="card"><h4>Encryption Mix</h4><div id="wifi-enc-svg"></div></article>
+              </div>
+            </div>
+
+            <aside class="wifi-right">
+              <article class="card threat-meter-card">
+                <h3>Threat Level</h3>
+                <div class="traffic-lights">
+                  <span class="tl tl-green" id="tl-low">Low</span>
+                  <span class="tl tl-amber" id="tl-med">Medium</span>
+                  <span class="tl tl-red" id="tl-high">High</span>
+                </div>
+                <div id="wifi-status-callout" class="wifi-callout">Monitoring nearby 802.11 airspace</div>
+              </article>
+              <article class="card">
+                <h3>Approved Routers</h3>
+                <div tabindex="0" role="region" aria-label="Approved APs" class="table-wrapper">
+                  <table>
+                    <thead><tr><th>SSID</th><th>BSSID</th><th>Action</th></tr></thead>
+                    <tbody id="approved-aps-tbody"></tbody>
+                  </table>
+                </div>
+              </article>
+            </aside>
+          </div>
+
+          <article class="card">
+            <h3>Nearby Wi-Fi Networks</h3>
+            <div tabindex="0" role="region" aria-label="Nearby Wi-Fi" class="table-wrapper">
+              <table>
+                <thead><tr><th>SSID</th><th>BSSID</th><th>Channel</th><th>Signal</th><th>Encryption</th><th>Trust</th><th>Action</th></tr></thead>
+                <tbody id="wifi-nearby-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- MODULE 5: Intrusion Prevention System (IPS) -->
+        <section id="view-prevention" class="view">
+          <div class="grid-two">
+            <div class="card">
+              <h3>Active IPS Prevention Policy</h3>
+              <p class="muted">Automatically blocks verified high-confidence intrusions while protecting gateways, loopback, and trusted allowlists.</p>
+              <div class="row-actions">
+                <select id="ips-policy-select" aria-label="IPS Policy">
+                  <option value="monitor_only">Monitor Only (Alert without blocking)</option>
+                  <option value="balanced_auto_prevent">Balanced Auto-Prevent (Direct Intrusions &gt;= 90%)</option>
+                  <option value="strict_auto_prevent">Strict Auto-Prevent (High &amp; Critical Threats)</option>
+                </select>
+                <button type="button" id="save-ips-policy-btn" class="btn btn-primary">Apply IPS Policy</button>
+              </div>
+              <hr class="sep">
+              <form id="manual-block-form" class="row-actions">
+                <input id="block-ip-input" type="text" placeholder="Source IP to block" required>
+                <input id="block-reason-input" type="text" placeholder="Reason" value="Manual IPS containment">
+                <button type="submit" class="btn btn-danger">Block IP Now</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>Trusted Baselines &amp; Allowlist</h3>
+              <form id="add-baseline-form" class="row-actions">
+                <input id="baseline-ip-input" type="text" placeholder="Trusted IP (e.g. 10.0.0.50)" required>
+                <input id="baseline-notes-input" type="text" placeholder="Notes">
+                <button type="submit" class="btn btn-secondary">Trust IP</button>
+              </form>
+              <div tabindex="0" role="region" aria-label="Trusted Baselines" class="table-wrapper">
+                <table>
+                  <thead><tr><th>Scope</th><th>Device</th><th>Pattern</th><th>Created By</th><th>Action</th></tr></thead>
+                  <tbody id="baselines-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Active Firewall &amp; Containment History</h3>
+            <div tabindex="0" role="region" aria-label="IPS Actions" class="table-wrapper">
+              <table>
+                <thead><tr><th>Time</th><th>Target</th><th>Action</th><th>Mode</th><th>Status</th><th>Reason</th><th>Rollback</th></tr></thead>
+                <tbody id="ips-actions-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 6: Threat Rules & Open Alerts -->
+        <section id="view-detection" class="view">
+          <div class="card">
+            <div class="section-head">
+              <h3>Detection Mode &amp; Deterministic Rules</h3>
+              <div class="row-actions">
+                <select id="det-mode-select" aria-label="Detection Mode">
+                  <option value="hybrid">Hybrid (Rules + Statistical + Progressive ML)</option>
+                  <option value="rules_only">Direct Rules Only</option>
+                  <option value="ml_only">ML Ensemble Only</option>
+                </select>
+                <button type="button" id="apply-det-mode-btn" class="btn btn-secondary">Apply Mode</button>
+              </div>
+            </div>
+            <div tabindex="0" role="region" aria-label="Detection Rules" class="table-wrapper">
+              <table>
+                <thead><tr><th>Rule ID</th><th>Name</th><th>Severity</th><th>Threshold</th><th>Enabled</th><th>Toggle</th></tr></thead>
+                <tbody id="rules-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Alerts &amp; Operator Feedback Loop</h3>
+            <p class="muted">Mark false positives to adapt progressive baselines and suppress noisy alerts, or confirm attacks to enforce IPS containment.</p>
+            <div tabindex="0" role="region" aria-label="Alerts" class="table-wrapper">
+              <table>
+                <thead><tr><th>Status</th><th>Title</th><th>Source IP</th><th>Rule / Model</th><th>Conf.</th><th>Severity</th><th>Actions</th></tr></thead>
+                <tbody id="alerts-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 7: Smart AI Analytics & Progressive Learning -->
+        <section id="view-ai" class="view">
+          <div class="card">
+            <div class="section-head">
+              <h3>ML Ensemble &amp; Progressive Baseline Learning</h3>
+              <button type="button" id="retrain-ml-btn" class="btn btn-primary">Retrain AI Models</button>
+            </div>
+            <p id="progressive-stats-line" class="muted"></p>
+            <div class="kpi-strip-4">
+              <div class="card kpi-mini"><small>Accuracy</small><strong id="ml-acc">—</strong></div>
+              <div class="card kpi-mini"><small>Precision</small><strong id="ml-prec">—</strong></div>
+              <div class="card kpi-mini"><small>Recall</small><strong id="ml-rec">—</strong></div>
+              <div class="card kpi-mini"><small>False Positive Rate</small><strong id="ml-fpr">—</strong></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Recent Model Predictions</h3>
+            <div tabindex="0" role="region" aria-label="ML Predictions" class="table-wrapper">
+              <table>
+                <thead><tr><th>Time</th><th>Device</th><th>Event Type</th><th>RF Prob</th><th>IF Anomaly</th><th>Flagged</th></tr></thead>
+                <tbody id="ml-preds-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 8: Incidents & War Room -->
+        <section id="view-incidents" class="view">
+          <div id="inc-banner" class="inc-banner inc-banner-calm">
+            <div>
+              <strong id="inc-banner-title">NO ACTIVE CRITICAL INCIDENTS</strong>
+              <span id="inc-banner-meta">All correlated security queues under control</span>
+            </div>
+            <div id="inc-banner-right">Affected Assets: 0</div>
+          </div>
+
+          <div class="war-room-grid">
+            <article class="card">
+              <h3>Confirmed Malicious Activity</h3>
+              <div id="war-feed" class="alert-feed"></div>
+            </article>
+
+            <div class="war-center">
+              <article class="card">
+                <h3>Attack Chain Progress</h3>
+                <div class="chain-stepper">
+                  <div class="step" id="chain-1"><span>1</span><small>Initial Access</small></div>
+                  <div class="step" id="chain-2"><span>2</span><small>Investigation</small></div>
+                  <div class="step" id="chain-3"><span>3</span><small>Containment</small></div>
+                  <div class="step" id="chain-4"><span>4</span><small>Resolved</small></div>
+                </div>
+              </article>
+
+              <article class="card">
+                <h3>Active Incidents &amp; Affected Assets</h3>
+                <div tabindex="0" role="region" aria-label="Incidents Table" class="table-wrapper">
+                  <table>
+                    <thead><tr><th>Incident</th><th>Severity</th><th>Status</th><th>Assets</th><th>Source IPs</th></tr></thead>
+                    <tbody id="incidents-tbody"></tbody>
+                  </table>
+                </div>
+              </article>
+
+              <article class="card">
+                <div class="section-head">
+                  <h3>SOC Communication</h3>
+                  <form id="inc-note-form" class="row-actions">
+                    <input id="inc-note-input" type="text" placeholder="Add investigation note..." required>
+                    <button type="submit" class="btn btn-secondary btn-sm">Add Note</button>
+                  </form>
+                </div>
+                <div id="soc-notes-list" class="alert-feed"></div>
+              </article>
+            </div>
+
+            <aside class="card war-playbook">
+              <h3>Response Playbook</h3>
+              <button type="button" class="playbook-step" id="pb-1"><strong>1. Contain Affected Hosts</strong><small>Block malicious source IP in IPS firewall</small></button>
+              <button type="button" class="playbook-step" id="pb-2"><strong>2. Isolate Endpoint</strong><small>Quarantine target host via agent command</small></button>
+              <button type="button" class="playbook-step" id="pb-3"><strong>3. Capture Snapshot</strong><small>Verify file integrity &amp; telemetry logs</small></button>
+              <button type="button" class="playbook-step" id="pb-4"><strong>4. Resolve Incident</strong><small>Close ticket &amp; preserve audit bundle</small></button>
+              <button type="button" id="war-contain-btn" class="btn btn-danger">Execute Full Containment</button>
+              <button type="button" id="war-resolve-btn" class="btn btn-good">Mark Selected Resolved</button>
+            </aside>
+          </div>
+        </section>
+
+        <!-- MODULE 9: File & Data Integrity -->
+        <section id="view-integrity" class="view">
+          <div class="kpi-strip-4">
+            <div class="card kpi-mini"><small>Verified Events (Ed25519)</small><strong id="int-verified">0</strong></div>
+            <div class="card kpi-mini"><small>Tampered / Rejected</small><strong id="int-rejected">0</strong></div>
+            <div class="card kpi-mini"><small>FIM Changes Observed</small><strong id="int-fim">0</strong></div>
+            <div class="card kpi-mini"><small>Signature Algorithm</small><strong>Ed25519 + SHA-256</strong></div>
+          </div>
+          <div class="grid-two">
+            <article class="card">
+              <h3>Rejected / Tampered Event Stream</h3>
+              <div tabindex="0" role="region" aria-label="Rejected Events" class="table-wrapper">
+                <table>
+                  <thead><tr><th>Time</th><th>Agent</th><th>Type</th><th>Status</th><th>Reason</th></tr></thead>
+                  <tbody id="int-rejected-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+            <article class="card">
+              <h3>File Integrity Monitoring (FIM) Events</h3>
+              <div tabindex="0" role="region" aria-label="FIM Events" class="table-wrapper">
+                <table>
+                  <thead><tr><th>Time</th><th>Device</th><th>Path / Details</th><th>Verification</th></tr></thead>
+                  <tbody id="int-fim-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- MODULE 10: Remote Actions -->
+        <section id="view-commands" class="view">
+          <div class="card">
+            <h3>Remote Endpoint Command Execution</h3>
+            <p class="muted">All actions require explicit administrator confirmation and Ed25519 agent result signing.</p>
+            <div class="row-actions">
+              <select id="cmd-agent-select" aria-label="Target Agent"></select>
+              <select id="cmd-action-select" aria-label="Command Action">
+                <option value="collect_snapshot">Refresh Host &amp; Network Snapshot</option>
+                <option value="fim_rescan">Verify Important Files (FIM)</option>
+                <option value="heartbeat_check">Test Signed Heartbeat</option>
+                <option value="isolate_host">Isolate Host (Containment)</option>
+              </select>
+              <button type="button" id="run-cmd-btn" class="btn btn-primary">Execute Scoped Action</button>
+            </div>
+            <div tabindex="0" role="region" aria-label="Commands History" class="table-wrapper">
+              <table>
+                <thead><tr><th>Time</th><th>Agent</th><th>Action</th><th>Status</th><th>Issued By</th><th>Result</th></tr></thead>
+                <tbody id="commands-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 11: Reports & Forensics -->
+        <section id="view-reports" class="view">
+          <div class="grid-two">
+            <div class="card">
+              <h3>Export Executive &amp; Forensic Reports</h3>
+              <div class="row-actions">
+                <button type="button" id="export-pdf-btn" class="btn btn-primary">Generate Summary PDF</button>
+                <button type="button" id="export-csv-btn" class="btn btn-secondary">Export Alerts CSV</button>
+                <button type="button" id="export-forensics-btn" class="btn btn-secondary">Download Forensic JSON Bundle</button>
+              </div>
+              <div tabindex="0" role="region" aria-label="Reports Table" class="table-wrapper">
+                <table>
+                  <thead><tr><th>Created</th><th>Domain</th><th>Format</th><th>File</th><th>SHA-256</th><th>Action</th></tr></thead>
+                  <tbody id="reports-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Immutable Security Audit Trail</h3>
+              <div tabindex="0" role="region" aria-label="Audit Trail" class="table-wrapper">
+                <table>
+                  <thead><tr><th>Time</th><th>Actor</th><th>Role</th><th>Action</th><th>Target</th></tr></thead>
+                  <tbody id="audits-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 12: Settings, Users, Website & GitHub Links -->
+        <section id="view-settings" class="view">
+          <div class="grid-two">
+            <div class="card">
+              <h3>Updates, Download Website &amp; GitHub</h3>
+              <p id="update-detail-text" class="muted">Checking software update channel...</p>
+              <div class="row-actions" style="margin-top:8px;">
+                <button type="button" id="settings-update-btn" class="btn btn-primary">Check for Updates</button>
+                <button type="button" id="open-website-btn" class="btn btn-secondary">Open Online Portal</button>
+                <button type="button" id="open-github-btn" class="btn btn-secondary">Open GitHub Repository</button>
+              </div>
+              <hr class="sep">
+              <h4>Online Links &amp; Local Hub Addresses</h4>
+              <ul class="status-checks" id="settings-links-list">
+                <li><strong>Public Website &amp; Installers:</strong> <code id="set-portal-url">https://decentraeyes-portal.decentraeyes-hub.workers.dev</code></li>
+                <li><strong>GitHub Repository:</strong> <code id="set-github-url">https://github.com/Tamk-Phils/DecentraEYES</code></li>
+                <li><strong>Local Hub LAN URL:</strong> <code id="set-lan-url">Checking...</code></li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <h3>User &amp; RBAC Account Management (Admin)</h3>
+              <form id="create-user-form" class="row-actions">
+                <input id="new-user-name" type="text" placeholder="Username" required>
+                <input id="new-user-pass" type="password" placeholder="Password (>=8 chars)" required>
+                <select id="new-user-role">
+                  <option value="viewer">viewer</option>
+                  <option value="analyst">analyst</option>
+                  <option value="admin">admin</option>
+                </select>
+                <button type="submit" class="btn btn-primary">Create User</button>
+              </form>
+              <div tabindex="0" role="region" aria-label="Users Table" class="table-wrapper">
+                <table>
+                  <thead><tr><th>Username</th><th>Role</th><th>Active</th><th>Manage</th></tr></thead>
+                  <tbody id="users-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Create Account Dialog (First User = Owner/Admin, Subsequent = Viewer) -->
+  <dialog id="signup-dialog" closedby="any" aria-labelledby="signup-title">
+    <h1 id="signup-title">Create User Account</h1>
+    <p id="signup-role-hint" class="muted">Create your DecentraEYES account. On a fresh Hub, the first user automatically becomes Owner (Admin).</p>
+    <form id="signup-form" class="stack-form">
+      <div class="field"><label for="signup-username">Username</label><input id="signup-username" type="text" autocomplete="username" minlength="3" required></div>
+      <div class="field"><label for="signup-email">Email (optional)</label><input id="signup-email" type="email" autocomplete="email"></div>
+      <div class="field"><label for="signup-password">Password (minimum 8 characters)</label><input id="signup-password" type="password" autocomplete="new-password" minlength="8" required></div>
+      <p id="signup-error" class="error-text"></p>
+      <div class="row-actions">
+        <button type="button" id="signup-cancel-btn" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Account &amp; Sign In</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Change Password Dialog -->
+  <dialog id="password-dialog" closedby="any" aria-labelledby="pw-dialog-title">
+    <h1 id="pw-dialog-title">Change Password</h1>
+    <form id="password-form" class="stack-form">
+      <div class="field"><label for="cur-pw">Current Password</label><input id="cur-pw" type="password" autocomplete="current-password" required></div>
+      <div class="field"><label for="new-pw">New Password (minimum 8 characters)</label><input id="new-pw" type="password" autocomplete="new-password" minlength="8" required></div>
+      <p id="pw-error" class="error-text"></p>
+      <div class="row-actions">
+        <button type="button" id="pw-cancel-btn" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Password</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+{
+  "name": "decentraeyes-desktop",
+  "version": "0.2.0",
+  "description": "DecentraEYES Enterprise IDPS Desktop Control Centre (Electron)",
+  "main": "main.js",
+  "author": "DecentraEYES Team",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "DECENTRAEYES_ELECTRON_SMOKE=1 electron . --no-sandbox",
+    "pack": "electron-builder --dir",
+    "dist:linux": "electron-builder --linux tar.gz --publish never",
+    "dist:win": "electron-builder --win nsis portable --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "org.decentraeyes.desktop",
+    "productName": "DecentraEYES",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*"
+    ],
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://decentraeyes-portal.decentraeyes-hub.workers.dev/releases/"
+      }
+    ],
+    "linux": {
+      "category": "Utility;Security",
+      "target": [
+        "tar.gz",
+        "AppImage"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    }
+  }
+}

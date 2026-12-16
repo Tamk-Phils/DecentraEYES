@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content =
+        localStorage.getItem("color-scheme") ?? "light dark";
+    } catch (_) {}
+  </script>
+  <title>DecentraEYES — Download &amp; Connect Verified Hosts</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 3L5 8.5v9c0 8.1 5.5 14.3 13 16 7.5-1.7 13-7.9 13-16v-9L18 3z"/>
+            <circle cx="18" cy="18" r="3" fill="currentColor"/>
+          </svg>
+        </span>
+        <div>
+          <strong>DecentraEYES</strong>
+          <small>Decentralized IDPS · Verified Host Control · Progressive AI</small>
+        </div>
+      </div>
+      <nav aria-label="Main Navigation" class="header-actions">
+        <a href="#installers">Install Desktop App</a>
+        <a href="#connect">Add Verified Hosts</a>
+        <a href="https://github.com/Tamk-Phils/DecentraEYES" target="_blank" rel="noopener">GitHub Repo</a>
+        <button type="button" id="theme-toggle" class="btn btn-secondary" aria-label="Toggle color theme">
+          <span class="theme-opt theme-light-label">Light</span>
+          <span class="theme-opt theme-dark-label">Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero card">
+      <div class="hero-copy">
+        <p class="eyebrow">Release <span id="hero-version">v0.2.0</span> · Desktop Hub &amp; Remote Sensor Suite</p>
+        <h1>Download DecentraEYES &amp; Monitor Verified Hosts</h1>
+        <p class="lead">
+          1) Install DecentraEYES on your main computer. 2) Create your own owner account on first launch.
+          3) Connect any laptop, server, or VirtualBox VM on your network with one-click Seat Permission.
+        </p>
+        <div class="cta-row">
+          <a id="primary-download-btn" class="btn btn-primary" href="/api/v1/installer/linux.sh">
+            Install for <span id="detected-os">Linux</span>
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/Tamk-Phils/DecentraEYES/releases/latest" target="_blank" rel="noopener">
+            GitHub Releases (.tar.gz / .whl)
+          </a>
+          <button type="button" id="verify-modal-btn" class="btn btn-secondary" command="show-modal" commandfor="release-dialog">
+            Checksums &amp; Update Feed
+          </button>
+        </div>
+        <p id="install-hint" class="muted"></p>
+      </div>
+      <div class="hero-status">
+        <div class="stat-pill">
+          <span>Step 1 · User Ownership</span>
+          <strong>First Signup = Owner (Admin)</strong>
+        </div>
+        <div class="stat-pill">
+          <span>Step 2 · Decentralized Mesh</span>
+          <strong>One-Click Grant Permission</strong>
+        </div>
+        <div class="stat-pill">
+          <span>Step 3 · Auto-Updater</span>
+          <strong>GitHub + Cloudflare Edge Feed</strong>
+        </div>
+      </div>
+    </section>
+
+    <section id="installers" class="card">
+      <div class="section-head">
+        <h2>Installers, Desktop Packages &amp; SHA-256 Checksums</h2>
+        <button type="button" id="refresh-releases-btn" class="btn btn-secondary">Refresh Release Feed</button>
+      </div>
+      <div tabindex="0" role="region" aria-labelledby="installers-caption" class="table-wrapper">
+        <table>
+          <caption id="installers-caption">Verified installer packages and cryptographic SHA-256 digests</caption>
+          <thead>
+            <tr>
+              <th>Package / Artifact</th>
+              <th>Platform</th>
+              <th>Size</th>
+              <th>SHA-256 Digest</th>
+              <th>Download</th>
+            </tr>
+          </thead>
+          <tbody id="installers-tbody">
+            <tr>
+              <th>Checking release catalog...</th>
+              <td>—</td>
+              <td>—</td>
+              <td>—</td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="connect" class="grid-two">
+      <article class="card">
+        <h2>Option A — Install Full DecentraEYES Control Centre (Main Computer)</h2>
+        <p class="muted">
+          Downloads the application from GitHub and sets up the Desktop Control Centre + Hub on your laptop. Once it opens, click <strong>Create Account</strong> to claim ownership.
+        </p>
+        <div class="tabs-inline">
+          <button type="button" class="btn btn-secondary tab-cmd active" data-os="linux-hub">Ubuntu / Linux</button>
+          <button type="button" class="btn btn-secondary tab-cmd" data-os="windows-hub">Windows 10/11</button>
+          <button type="button" class="btn btn-secondary tab-cmd" data-os="linux-agent">Connect 2nd Host / VM</button>
+        </div>
+        <pre id="connect-snippet" class="code-box"></pre>
+        <div class="cta-row">
+          <button type="button" id="copy-snippet-btn" class="btn btn-secondary">Copy Command</button>
+          <a class="btn btn-primary" href="/api/v1/installer/linux.sh">Download Linux Script (.sh)</a>
+          <a class="btn btn-secondary" href="/api/v1/installer/windows.ps1">Download Windows Script (.ps1)</a>
+        </div>
+      </article>
+
+      <article id="updates" class="card">
+        <h2>How Decentralized Host Verification Works</h2>
+        <ul class="feature-list">
+          <li><strong>No Blind Auto-Trust:</strong> Any laptop or VirtualBox VM running the connector submits an Ed25519 public key request.</li>
+          <li><strong>Grant Permission:</strong> Only after you click <strong>Grant Permission</strong> in <em>Verified Hosts &rarr; Pending Seat Requests</em> does telemetry flow into your dashboard.</li>
+          <li><strong>VirtualBox &amp; Wi-Fi Ready:</strong> Automatically detects both your LAN Wi-Fi IP and VirtualBox Host-Only adapter inside the app.</li>
+          <li><strong>Low-FP Hybrid IDPS:</strong> Direct intrusion blocking + per-host baseline learning with one-click false-positive suppression.</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <dialog id="release-dialog" closedby="any" aria-labelledby="release-dialog-title">
+    <h1 id="release-dialog-title">Release Verification &amp; Update Feed</h1>
+    <p id="dialog-release-summary" class="muted">Loading feed details...</p>
+    <pre id="dialog-json-box" class="code-box"></pre>
+    <form method="dialog" class="dialog-actions">
+      <button value="close" class="btn btn-primary" autofocus>Close</button>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

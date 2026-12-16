@@ -1,0 +1,17 @@
+[Unit]
+Description=DecentraEYES Wireless Security Sensor (Kismet)
+After=network-online.target kismet.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/decentraeyes/wireless.env
+ExecStart=/usr/bin/python3 -m decentraeyes.agents.wireless_sensor --interval 10
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/decentraeyes
+
+[Install]
+WantedBy=multi-user.target
