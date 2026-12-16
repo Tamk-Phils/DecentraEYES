@@ -1,0 +1,56 @@
+name: Build & Publish DecentraEYES Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-python-wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip build
+      - run: python -m build --wheel --outdir dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.whl
+
+  build-desktop-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - working-directory: electron-app
+        run: |
+          npm install
+          npx electron-builder --linux tar.gz AppImage --publish never
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            electron-app/dist/*.tar.gz
+            electron-app/dist/*.AppImage
+
+  build-desktop-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - working-directory: electron-app
+        run: |
+          npm install
+          npx electron-builder --win nsis portable --publish never
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: electron-app/dist/*.exe
