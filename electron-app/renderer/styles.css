@@ -494,6 +494,20 @@ tbody th { position: sticky; inset-inline-start: 0; background: var(--surface); 
 .tag-medium { background: var(--warn); color: #fff; border-color: transparent; }
 .tag-good { background: var(--good); color: #fff; border-color: transparent; }
 
+.sme-intro {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; background: var(--surface-alt); border: 1px solid var(--border);
+  border-left: 3px solid var(--accent); border-radius: var(--radius-sm); font-size: 12.5px;
+}
+.sme-intro strong { color: var(--accent-strong); }
+.ai-how-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 1020px) { .ai-how-grid { grid-template-columns: 1fr; } }
+.ai-step-card { padding: 12px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.ai-step-card h4 { margin: 0 0 4px; color: var(--accent-strong); font-size: 13px; }
+.ai-step-card p { margin: 0; font-size: 12px; color: var(--muted); }
+.topbar-logo-wrap { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; color: var(--text); white-space: nowrap; }
+.topbar-logo-img { width: 24px; height: 24px; border-radius: 5px; display: block; border: 1px solid var(--border-strong); }
+
 dialog {
   max-inline-size: min(460px, 92vw); border: 1px solid var(--border-strong);
   border-radius: var(--radius); background: var(--surface); color: var(--text); padding: 20px;

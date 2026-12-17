@@ -19,16 +19,10 @@
   <section id="auth-gate" class="auth-gate" aria-labelledby="auth-title">
     <div class="auth-card card">
       <div class="auth-brand">
-        <span class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 36 36" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 3L5 8.5v9c0 8.1 5.5 14.3 13 16 7.5-1.7 13-7.9 13-16v-9L18 3z"/>
-            <path d="M8.5 18.5c2.6-3.8 5.9-5.5 9.5-5.5s6.9 1.7 9.5 5.5c-2.6 3.8-5.9 5.5-9.5 5.5s-6.9-1.7-9.5-5.5z"/>
-            <circle cx="18" cy="18.5" r="2.6" fill="currentColor"/>
-          </svg>
-        </span>
+        <img src="assets/icon.png" alt="DecentraEYES Logo" width="38" height="38" style="border-radius:7px;border:1px solid var(--border-strong);">
         <div>
           <h1 id="auth-title">DecentraEYES Sign In</h1>
-          <p class="muted">Enterprise IDPS, endpoint telemetry, and host verification.</p>
+          <p class="muted">Simple cybersecurity protection for small and medium businesses.</p>
         </div>
       </div>
 
@@ -67,70 +61,64 @@
   <div id="app-shell" class="app-shell" hidden>
     <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
       <div class="sidebar-brand">
-        <span class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 36 36" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 3L5 8.5v9c0 8.1 5.5 14.3 13 16 7.5-1.7 13-7.9 13-16v-9L18 3z"/>
-            <path d="M9 18.5c2.4-3.5 5.5-5.2 9-5.2s6.6 1.7 9 5.2c-2.4 3.5-5.5 5.2-9 5.2s-6.6-1.7-9-5.2z"/>
-            <circle cx="18" cy="18.5" r="2.4" fill="currentColor"/>
-          </svg>
-        </span>
+        <img src="assets/icon.png" alt="DecentraEYES Logo" width="32" height="32" style="border-radius:6px;border:1px solid var(--border-strong);">
         <div class="brand-copy">
           <strong>DecentraEYES</strong>
-          <small>Verified Host IDPS</small>
+          <small>Business Cyber Shield</small>
         </div>
       </div>
 
       <nav id="nav-list" class="nav-list">
         <button type="button" class="nav-item active" data-view="dashboard">
           <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
-          <span class="nav-label">Dashboard</span>
+          <span class="nav-label">Overview</span>
         </button>
         <button type="button" class="nav-item" data-view="endpoints">
           <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
-          <span class="nav-label">Verified Hosts</span>
+          <span class="nav-label">Protected Devices</span>
           <span id="seat-badge" class="pill-count" hidden>0</span>
         </button>
         <button type="button" class="nav-item" data-view="networks">
           <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4.5m0 0l-5.5 4.5m5.5-4.5l5.5 4.5"/></svg></span>
-          <span class="nav-label">Networks</span>
+          <span class="nav-label">Network Map &amp; Packets</span>
         </button>
         <button type="button" class="nav-item" data-view="wireless">
           <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8.82a15 15 0 0 1 20 0M5 12.859a10 10 0 0 1 14 0M8.5 16.429a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg></span>
-          <span class="nav-label">Wireless Security</span>
+          <span class="nav-label">Wi-Fi Safety</span>
         </button>
         <button type="button" class="nav-item" data-view="prevention">
           <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L4 5.5v6c0 5.3 3.4 9.5 8 10.5 4.6-1 8-5.2 8-10.5v-6L12 2z"/><path d="M9 9l6 6m0-6l-6 6"/></svg></span>
-          <span class="nav-label">Intrusion Prevention</span>
+          <span class="nav-label">Auto-Blocker</span>
         </button>
         <button type="button" class="nav-item" data-view="detection">
           <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4.5v5c0 4.5-3.4 8.2-8 9.5-4.6-1.3-8-5-8-9.5v-5L12 3z"/><path d="M9 12l2 2 4-4"/></svg></span>
-          <span class="nav-label">Threat Rules</span>
+          <span class="nav-label">Alerts &amp; Rules</span>
           <span id="alert-badge" class="pill-count" hidden>0</span>
         </button>
         <button type="button" class="nav-item" data-view="ai">
           <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9zM9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg></span>
-          <span class="nav-label">AI &amp; Learning</span>
+          <span class="nav-label">Smart AI Shield</span>
         </button>
         <button type="button" class="nav-item" data-view="incidents">
           <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4m0 4h.01"/></svg></span>
-          <span class="nav-label">Incidents</span>
+          <span class="nav-label">Active Incidents</span>
           <span id="inc-badge" class="pill-count" hidden>0</span>
         </button>
         <button type="button" class="nav-item" data-view="integrity">
           <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-          <span class="nav-label">Integrity &amp; FIM</span>
+          <span class="nav-label">File Tamper Check</span>
         </button>
         <button type="button" class="nav-item" data-view="commands">
           <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></span>
-          <span class="nav-label">Remote Actions</span>
+          <span class="nav-label">Device Controls</span>
         </button>
         <button type="button" class="nav-item" data-view="reports">
           <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
-          <span class="nav-label">Reports &amp; Forensics</span>
+          <span class="nav-label">Reports &amp; Logs</span>
         </button>
         <button type="button" class="nav-item" data-view="settings">
           <span class="nav-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
-          <span class="nav-label">Settings &amp; Links</span>
+          <span class="nav-label">Settings &amp; Team</span>
         </button>
       </nav>
 
@@ -155,6 +143,7 @@
         <button type="button" id="collapse-sidebar-btn" class="btn btn-secondary btn-icon" aria-label="Toggle navigation sidebar">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
+        <span class="topbar-logo-wrap"><img class="topbar-logo-img" src="assets/icon.png" alt="DecentraEYES">DecentraEYES</span>
         <div class="search-box">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input id="global-search" type="search" placeholder="Search devices, IPs or alerts..." aria-label="Search telemetry">
@@ -820,56 +809,89 @@
           </div>
         </section>
 
-        <!-- MODULE 7: Advanced AI Analytics & Progressive Learning -->
+        <!-- MODULE 7: Smart AI Shield (SME-Friendly + Interactive Verification Tests) -->
         <section id="view-ai" class="view">
-          <div class="section-head">
-            <div>
-              <h3 style="margin-bottom:2px;">Hybrid ML Ensemble &amp; Progressive Baseline Learning</h3>
-              <p id="progressive-stats-line" class="muted meta-small"></p>
-            </div>
+          <div class="sme-intro">
+            <div><strong>Smart AI Shield (Low False Alarms):</strong> Learns your business's daily routine first, checks activity with Rules + AI, and stops repeating any alarm you mark as Safe.</div>
             <div class="row-actions">
-              <button type="button" id="retrain-ml-btn" class="btn btn-primary">Retrain AI Models Now</button>
+              <button type="button" id="retrain-ml-btn" class="btn btn-secondary btn-sm">Retrain AI Now</button>
+            </div>
+          </div>
+
+          <div class="ai-how-grid">
+            <div class="ai-step-card">
+              <h4>1. Learns Your Normal Routine</h4>
+              <p>Each computer goes through a quick warm-up so everyday apps and office traffic do not set off false alarms.</p>
+            </div>
+            <div class="ai-step-card">
+              <h4>2. Dual AI Threat Check</h4>
+              <p>Known attacks trigger instant blocks; strange new behavior gets checked by two separate AI models before alerting you.</p>
+            </div>
+            <div class="ai-step-card">
+              <h4>3. One-Click Safe Learning</h4>
+              <p>Click <strong>Mark Safe</strong> on any mistake under Alerts &amp; Rules—the AI remembers that device and stays quiet next time.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h3 style="margin-bottom:2px;">Test the AI Yourself (Real-Life Verification Console)</h3>
+                <span id="progressive-stats-line" class="muted meta-small">Click any test below to verify the AI, Auto-Blocker, and False-Alarm Guard work cleanly—every test is saved in the log below.</span>
+              </div>
+              <div class="row-actions">
+                <button type="button" id="ai-test-normal-btn" class="btn btn-secondary btn-sm">Test Normal Office Traffic</button>
+                <button type="button" id="ai-test-attack-btn" class="btn btn-danger btn-sm">Test Attack -&gt; Block &amp; Unlock</button>
+                <button type="button" id="ai-test-fp-btn" class="btn btn-good btn-sm">Test False-Alarm Learning</button>
+                <button type="button" id="ai-test-all-btn" class="btn btn-primary btn-sm">Run All AI Tests</button>
+              </div>
+            </div>
+            <div tabindex="0" role="region" aria-label="AI Verification Test Logs" class="table-wrapper">
+              <table>
+                <thead><tr><th>Time</th><th>Test Scenario</th><th>Result</th><th>AI Verdict</th><th>Plain-English Log Details</th></tr></thead>
+                <tbody id="ai-selftest-log-tbody"><tr><td colspan="5">Click any test button above to run a live check and save the log.</td></tr></tbody>
+              </table>
             </div>
           </div>
 
           <div class="kpi-strip-5">
-            <div class="card kpi-mini"><small>Ensemble Accuracy</small><strong id="ml-acc" style="color:var(--good);">—</strong></div>
-            <div class="card kpi-mini"><small>Precision</small><strong id="ml-prec">—</strong></div>
-            <div class="card kpi-mini"><small>Recall</small><strong id="ml-rec">—</strong></div>
-            <div class="card kpi-mini"><small>False Positive Rate</small><strong id="ml-fpr" style="color:var(--cyan);">—</strong></div>
-            <div class="card kpi-mini"><small>Noise Damped (Warm-Up / FP)</small><strong id="ml-suppressed">0</strong></div>
+            <div class="card kpi-mini"><small>AI Accuracy</small><strong id="ml-acc" style="color:var(--good);">—</strong></div>
+            <div class="card kpi-mini"><small>Catch Precision</small><strong id="ml-prec">—</strong></div>
+            <div class="card kpi-mini"><small>Attack Coverage</small><strong id="ml-rec">—</strong></div>
+            <div class="card kpi-mini"><small>False-Alarm Rate</small><strong id="ml-fpr" style="color:var(--cyan);">—</strong></div>
+            <div class="card kpi-mini"><small>False Alarms Stopped</small><strong id="ml-suppressed">0</strong></div>
           </div>
 
           <div class="ai-charts-grid">
             <article class="card">
-              <h3>Confusion Matrix (Evaluation Split)</h3>
+              <h3>Test Accuracy Matrix</h3>
               <div id="ai-confusion-svg" class="chart-host"></div>
             </article>
             <article class="card">
-              <h3>Top Signal Feature Weights</h3>
+              <h3>What Signals the AI Watches Most</h3>
               <div id="ai-features-svg" class="chart-host"></div>
             </article>
             <article class="card">
-              <h3>Live RF Prob vs. IF Anomaly</h3>
+              <h3>AI Danger Score vs. Unusual Activity</h3>
               <div id="ai-score-dist-svg" class="chart-host"></div>
             </article>
           </div>
 
           <div class="grid-two">
             <article class="card">
-              <h3>Per-Device Progressive Warm-Up &amp; Baseline State</h3>
+              <h3>How Well AI Knows Each Computer</h3>
               <div tabindex="0" role="region" aria-label="Device Baselines" class="table-wrapper">
                 <table>
-                  <thead><tr><th>Device ID</th><th>Observations</th><th>Warm-Up Target</th><th>Learning Stage</th></tr></thead>
+                  <thead><tr><th>Device Name</th><th>Checks Learned</th><th>Target</th><th>Learning Status</th></tr></thead>
                   <tbody id="ai-baselines-tbody"></tbody>
                 </table>
               </div>
             </article>
             <article class="card">
-              <h3>Recent Model Predictions</h3>
+              <h3>Recent AI Checks</h3>
               <div tabindex="0" role="region" aria-label="ML Predictions" class="table-wrapper">
                 <table>
-                  <thead><tr><th>Time</th><th>Device</th><th>Event Type</th><th>RF Prob</th><th>IF Anomaly</th><th>Verdict</th></tr></thead>
+                  <thead><tr><th>Time</th><th>Device</th><th>Activity</th><th>Danger Score</th><th>Unusual Score</th><th>Result</th></tr></thead>
                   <tbody id="ml-preds-tbody"></tbody>
                 </table>
               </div>
@@ -877,10 +899,10 @@
           </div>
 
           <article class="card">
-            <h3>Model Evaluation &amp; Training Run History</h3>
+            <h3>AI Training &amp; Accuracy History</h3>
             <div tabindex="0" role="region" aria-label="ML Evaluations" class="table-wrapper">
               <table>
-                <thead><tr><th>Evaluated At</th><th>Mode</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 Score</th><th>FPR</th></tr></thead>
+                <thead><tr><th>Checked At</th><th>Mode</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 Score</th><th>False-Alarm Rate</th></tr></thead>
                 <tbody id="ai-evals-tbody"></tbody>
               </table>
             </div>
@@ -948,29 +970,36 @@
           </div>
         </section>
 
-        <!-- MODULE 9: File & Data Integrity -->
+        <!-- MODULE 9: File Safety & Tamper Check (Styled for SMEs) -->
         <section id="view-integrity" class="view">
-          <div class="kpi-strip-4">
-            <div class="card kpi-mini"><small>Verified Events (Ed25519)</small><strong id="int-verified">0</strong></div>
-            <div class="card kpi-mini"><small>Tampered / Rejected</small><strong id="int-rejected">0</strong></div>
-            <div class="card kpi-mini"><small>FIM Changes Observed</small><strong id="int-fim">0</strong></div>
-            <div class="card kpi-mini"><small>Signature Algorithm</small><strong>Ed25519 + SHA-256</strong></div>
+          <div class="sme-intro">
+            <div><strong>File Safety &amp; Tamper Check:</strong> Every message from your computers is digitally signed so hackers cannot fake sensor reports or silently change critical business files.</div>
           </div>
+          <div class="kpi-strip-4">
+            <div class="card kpi-mini"><small>Verified Safe Messages</small><strong id="int-verified" style="color:var(--good);">0</strong></div>
+            <div class="card kpi-mini"><small>Fake / Tampered Blocked</small><strong id="int-rejected" style="color:var(--danger);">0</strong></div>
+            <div class="card kpi-mini"><small>Protected File Changes</small><strong id="int-fim" style="color:var(--warn);">0</strong></div>
+            <div class="card kpi-mini"><small>Security Proof</small><strong>Cryptographic Key Lock</strong></div>
+          </div>
+          <article class="card">
+            <h3>Message Verification Summary</h3>
+            <div id="int-chart-svg" class="chart-host"></div>
+          </article>
           <div class="grid-two">
             <article class="card">
-              <h3>Rejected / Tampered Event Stream</h3>
+              <h3>Blocked Fake / Tampered Reports</h3>
               <div tabindex="0" role="region" aria-label="Rejected Events" class="table-wrapper">
                 <table>
-                  <thead><tr><th>Time</th><th>Agent</th><th>Type</th><th>Status</th><th>Reason</th></tr></thead>
+                  <thead><tr><th>Time</th><th>Device</th><th>Type</th><th>Status</th><th>Why Blocked</th></tr></thead>
                   <tbody id="int-rejected-tbody"></tbody>
                 </table>
               </div>
             </article>
             <article class="card">
-              <h3>File Integrity Monitoring (FIM) Events</h3>
+              <h3>Watched Business File Changes</h3>
               <div tabindex="0" role="region" aria-label="FIM Events" class="table-wrapper">
                 <table>
-                  <thead><tr><th>Time</th><th>Device</th><th>Path / Details</th><th>Verification</th></tr></thead>
+                  <thead><tr><th>Time</th><th>Device</th><th>File / Details</th><th>Check Status</th></tr></thead>
                   <tbody id="int-fim-tbody"></tbody>
                 </table>
               </div>
@@ -978,62 +1007,84 @@
           </div>
         </section>
 
-        <!-- MODULE 10: Remote Actions -->
+        <!-- MODULE 10: Device Controls (Styled for SMEs) -->
         <section id="view-commands" class="view">
-          <div class="card">
-            <h3>Remote Endpoint Command Execution</h3>
-            <p class="muted">All actions require explicit administrator confirmation and Ed25519 agent result signing.</p>
-            <div class="row-actions">
-              <select id="cmd-agent-select" aria-label="Target Agent"></select>
-              <select id="cmd-action-select" aria-label="Command Action">
-                <option value="collect_snapshot">Refresh Host &amp; Network Snapshot</option>
-                <option value="fim_rescan">Verify Important Files (FIM)</option>
-                <option value="heartbeat_check">Test Signed Heartbeat</option>
-                <option value="isolate_host">Isolate Host (Containment)</option>
-              </select>
-              <button type="button" id="run-cmd-btn" class="btn btn-primary">Execute Scoped Action</button>
+          <div class="sme-intro">
+            <div><strong>Device Controls:</strong> Run quick health scans, check important files, or lock down a compromised computer remotely—every action is verified and logged.</div>
+          </div>
+          <div class="grid-two">
+            <div class="card">
+              <h3>Send Safe Command to Any Protected Computer</h3>
+              <p class="muted">Pick a connected computer below and choose what check to run.</p>
+              <div class="stack-form">
+                <select id="cmd-agent-select" aria-label="Target Agent"></select>
+                <select id="cmd-action-select" aria-label="Command Action">
+                  <option value="collect_snapshot">Check Health &amp; Network Now</option>
+                  <option value="fim_rescan">Scan Protected Files for Changes</option>
+                  <option value="heartbeat_check">Test Connection Security Key</option>
+                  <option value="isolate_host">Lock Down Computer (Emergency Isolate)</option>
+                </select>
+                <button type="button" id="run-cmd-btn" class="btn btn-primary">Run Action Now</button>
+              </div>
             </div>
+            <div class="card">
+              <h3>Command Status Overview</h3>
+              <div id="cmd-chart-svg" class="chart-host"></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Action History Log</h3>
             <div tabindex="0" role="region" aria-label="Commands History" class="table-wrapper">
               <table>
-                <thead><tr><th>Time</th><th>Agent</th><th>Action</th><th>Status</th><th>Issued By</th><th>Result</th></tr></thead>
+                <thead><tr><th>Time</th><th>Device</th><th>Action</th><th>Status</th><th>Requested By</th><th>Result</th></tr></thead>
                 <tbody id="commands-tbody"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- MODULE 11: Reports & Forensics -->
+        <!-- MODULE 11: Reports & Logs -->
         <section id="view-reports" class="view">
+          <div class="sme-intro">
+            <div><strong>Reports &amp; Audit Logs:</strong> Download easy-to-read PDF summaries for management or CSV spreadsheets and full tamper-proof security logs.</div>
+          </div>
+          <div class="kpi-strip-4">
+            <div class="card kpi-mini"><small>Saved Reports</small><strong id="rep-kpi-total">0</strong></div>
+            <div class="card kpi-mini"><small>Recorded Team Actions</small><strong id="rep-kpi-audits">0</strong></div>
+            <div class="card kpi-mini"><small>Integrity Format</small><strong style="color:var(--good);">PDF + CSV + JSON</strong></div>
+            <div class="card kpi-mini"><small>Log Status</small><strong style="color:var(--cyan);">Active</strong></div>
+          </div>
           <div class="grid-two">
             <div class="card">
-              <h3>Export Executive &amp; Forensic Reports</h3>
+              <h3>Download Business Security Reports</h3>
               <div class="row-actions" style="margin-bottom:8px;">
                 <select id="report-domain-select" aria-label="Report Domain">
-                  <option value="security_overview">Security Overview (Executive)</option>
-                  <option value="threat_detection">Threat Detection &amp; Alerts</option>
-                  <option value="endpoint_activity">Endpoint Activity &amp; Hosts</option>
-                  <option value="network_monitoring">Network &amp; Flow Monitoring</option>
-                  <option value="wireless_security">Wireless / Wi-Fi Security</option>
-                  <option value="incident_history">Incident History</option>
-                  <option value="integrity_verification">Integrity &amp; Cryptographic Verification</option>
-                  <option value="ml_evaluation">ML &amp; Progressive Learning Evaluation</option>
+                  <option value="security_overview">Overall Business Security (Executive)</option>
+                  <option value="threat_detection">Threats &amp; Alerts Summary</option>
+                  <option value="endpoint_activity">Protected Devices Report</option>
+                  <option value="network_monitoring">Network &amp; Internet Traffic</option>
+                  <option value="wireless_security">Wi-Fi Safety Audit</option>
+                  <option value="incident_history">Resolved &amp; Open Incidents</option>
+                  <option value="integrity_verification">File &amp; Message Safety Log</option>
+                  <option value="ml_evaluation">Smart AI Shield Accuracy</option>
                 </select>
                 <button type="button" id="export-pdf-btn" class="btn btn-primary">Download PDF Report</button>
                 <button type="button" id="export-csv-btn" class="btn btn-secondary">Download CSV Report</button>
-                <button type="button" id="export-forensics-btn" class="btn btn-secondary">Download Forensic JSON</button>
+                <button type="button" id="export-forensics-btn" class="btn btn-secondary">Download Full Evidence JSON</button>
               </div>
               <div tabindex="0" role="region" aria-label="Reports Table" class="table-wrapper">
                 <table>
-                  <thead><tr><th>Created</th><th>Domain</th><th>Format</th><th>File</th><th>SHA-256</th><th>Action</th></tr></thead>
+                  <thead><tr><th>Created</th><th>Report Type</th><th>Format</th><th>File</th><th>Checksum</th><th>Action</th></tr></thead>
                   <tbody id="reports-tbody"></tbody>
                 </table>
               </div>
             </div>
             <div class="card">
-              <h3>Immutable Security Audit Trail</h3>
+              <h3>Who Did What (Permanent Security Log)</h3>
+              <div id="rep-chart-svg" class="chart-host" style="margin-bottom:8px;"></div>
               <div tabindex="0" role="region" aria-label="Audit Trail" class="table-wrapper">
                 <table>
-                  <thead><tr><th>Time</th><th>Actor</th><th>Role</th><th>Action</th><th>Target</th></tr></thead>
+                  <thead><tr><th>Time</th><th>Person</th><th>Role</th><th>Action</th><th>Item</th></tr></thead>
                   <tbody id="audits-tbody"></tbody>
                 </table>
               </div>
@@ -1041,41 +1092,44 @@
           </div>
         </section>
 
-        <!-- MODULE 12: Settings, Users, Website & GitHub Links -->
+        <!-- MODULE 12: Settings & Team Accounts -->
         <section id="view-settings" class="view">
+          <div class="sme-intro">
+            <div><strong>Settings &amp; Team Accounts:</strong> Manage staff logins (Viewer, Analyst, or Admin) and view your DecentraEYES network connection addresses.</div>
+          </div>
           <div class="grid-two">
             <div class="card">
-              <h3>Updates, Download Website &amp; GitHub</h3>
-              <p id="update-detail-text" class="muted">Checking software update channel...</p>
+              <h3>Testing Status, Website &amp; Hub Addresses</h3>
+              <p id="update-detail-text" class="muted">Testing build active — all features ready to verify.</p>
               <div class="row-actions" style="margin-top:8px;">
-                <button type="button" id="settings-update-btn" class="btn btn-primary">Check for Updates</button>
+                <button type="button" id="settings-update-btn" class="btn btn-primary">Check Connection</button>
                 <button type="button" id="open-website-btn" class="btn btn-secondary">Open Online Portal</button>
                 <button type="button" id="open-github-btn" class="btn btn-secondary">Open GitHub Repository</button>
               </div>
               <hr class="sep">
-              <h4>Online Links &amp; Local Hub Addresses</h4>
+              <h4>Your Hub Connection Links</h4>
               <ul class="status-checks" id="settings-links-list">
-                <li><strong>Public Website &amp; Installers:</strong> <code id="set-portal-url">https://decentraeyes-portal.decentraeyes-hub.workers.dev</code></li>
-                <li><strong>GitHub Repository:</strong> <code id="set-github-url">https://github.com/Tamk-Phils/DecentraEYES</code></li>
-                <li><strong>Local Hub LAN URL:</strong> <code id="set-lan-url">Checking...</code></li>
+                <li><strong>Online Portal &amp; Installers:</strong> <code id="set-portal-url">https://decentraeyes-portal.decentraeyes-hub.workers.dev</code></li>
+                <li><strong>GitHub Source:</strong> <code id="set-github-url">https://github.com/Tamk-Phils/DecentraEYES</code></li>
+                <li><strong>Your Office Wi-Fi Hub Link:</strong> <code id="set-lan-url">Checking...</code></li>
               </ul>
             </div>
 
             <div class="card">
-              <h3>User &amp; RBAC Account Management (Admin)</h3>
+              <h3>Manage Team Logins (Admin)</h3>
               <form id="create-user-form" class="row-actions">
-                <input id="new-user-name" type="text" placeholder="Username" required>
-                <input id="new-user-pass" type="password" placeholder="Password (>=8 chars)" required>
+                <input id="new-user-name" type="text" placeholder="Staff username" required>
+                <input id="new-user-pass" type="password" placeholder="Password (min 8 chars)" required>
                 <select id="new-user-role">
-                  <option value="viewer">viewer</option>
-                  <option value="analyst">analyst</option>
-                  <option value="admin">admin</option>
+                  <option value="viewer">Viewer (Read Only)</option>
+                  <option value="analyst">Analyst (Respond)</option>
+                  <option value="admin">Admin (Full Control)</option>
                 </select>
-                <button type="submit" class="btn btn-primary">Create User</button>
+                <button type="submit" class="btn btn-primary">Add Team Member</button>
               </form>
               <div tabindex="0" role="region" aria-label="Users Table" class="table-wrapper">
                 <table>
-                  <thead><tr><th>Username</th><th>Role</th><th>Active</th><th>Manage</th></tr></thead>
+                  <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Manage</th></tr></thead>
                   <tbody id="users-tbody"></tbody>
                 </table>
               </div>

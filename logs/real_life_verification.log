@@ -1,0 +1,4 @@
+[2026-12-17T05:38:12.071281+00:00] scenario=Normal Office Traffic | status=PASS (0 False Alarms) | details=Tested normal HTTPS web browsing through Rules + Stats + AI. Triggered 0 alerts (zero false positives).
+[2026-12-17T05:38:12.072409+00:00] scenario=Attack Catch, Block & Unlock | status=PASS (Caught -> Blocked -> Unlocked) | details=Simulated port scan from 198.51.100.77. Detected 1 alert(s) at 94% confidence; Auto-Blocker locked then unlocked 198.51.100.77.
+[2026-12-17T05:38:12.087360+00:00] scenario=False-Alarm Learning | status=PASS (Learned & Silenced) | details=First check raised 1 alert; after clicking 'Safe', Smart AI learned pattern and reduced repeat alert count to 0.
+[IPS Audit] active_blocks=0 rolled_back=1

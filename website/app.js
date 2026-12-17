@@ -94,14 +94,14 @@
     const sizeSpan = document.getElementById("detected-size");
     if (sizeSpan && prefArt?.size_bytes) sizeSpan.textContent = `(${formatBytes(prefArt.size_bytes)})`;
 
-    if (versionEl) versionEl.textContent = `v${data.latest_version || "0.2.0"}`;
+    if (versionEl) versionEl.textContent = "Testing Build";
     if (primaryBtn && data.download_url) primaryBtn.href = data.download_url;
     if (installHint) {
-      const sizeText = prefArt?.size_bytes ? `Primary package size: ${formatBytes(prefArt.size_bytes)} | Slim CLI Hub: ~40 MB | Remote Sensor: 164 KB` : "";
+      const sizeText = prefArt?.size_bytes ? `Standalone App size: ${formatBytes(prefArt.size_bytes)} | Remote Sensor: 164 KB` : "";
       installHint.textContent = `${sizeText}${sizeText && data.release_notes ? " — " : ""}${data.release_notes || ""}`;
     }
     if (dialogSummaryEl) {
-      dialogSummaryEl.textContent = `Latest version v${data.latest_version} — installers and GitHub release artifacts with SHA-256 verification.`;
+      dialogSummaryEl.textContent = "Testing build packages and cryptographic SHA-256 verification.";
     }
     if (dialogJsonEl) dialogJsonEl.textContent = JSON.stringify(data, null, 2);
 

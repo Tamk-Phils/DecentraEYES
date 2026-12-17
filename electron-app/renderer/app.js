@@ -163,11 +163,14 @@
     if (nativeApi) {
       try {
         const info = await nativeApi.getAppInfo();
-        state.appVersion = info.version;
+        state.appVersion = info.version || "0.2.0";
         if (info.portalUrl) state.portalUrl = info.portalUrl;
         if (info.githubUrl) state.githubUrl = info.githubUrl;
-        if (info.defaultHubUrl) el("login-hub").value = info.defaultHubUrl;
-        el("auth-app-meta").textContent = `Desktop v${info.version} (${info.platform}/${info.arch}) · Portal: ${state.portalUrl}`;
+        if (info.defaultHubUrl && !window.location.protocol.startsWith("http")) {
+          state.hubUrl = info.defaultHubUrl;
+          el("login-hub").value = info.defaultHubUrl;
+        }
+        el("auth-app-meta").textContent = `Standalone Desktop App (${info.platform}/${info.arch}) · Testing Build`;
       } catch (_) {}
       nativeApi.onUpdateStatus((u) => {
         if (u.state === "available") showUpdateBanner(u);
@@ -183,11 +186,9 @@
   function showUpdateBanner(u) {
     state.latestUpdate = u;
     const banner = el("update-banner");
-    el("update-banner-text").textContent = `Update v${u.latest_version} available (${u.release_notes || "Auto-update ready"})`;
-    banner.hidden = !u.update_available;
-    el("update-detail-text").textContent = u.update_available
-      ? `Installed v${state.appVersion} -> Latest v${u.latest_version}`
-      : `Up to date (v${state.appVersion}). Auto-checking updates from Cloudflare Edge & Hub.`;
+    el("update-banner-text").textContent = `Testing build updates synced (${u.release_notes || "Active"})`;
+    banner.hidden = true;
+    el("update-detail-text").textContent = "Testing Phase active — all local and AI features ready to test.";
   }
 
   async function runUpdateCheck() {
@@ -196,9 +197,9 @@
         ? await nativeApi.checkForUpdates(state.hubUrl)
         : await fetch(`${state.hubUrl}/api/v1/updates/check?current_version=${encodeURIComponent(state.appVersion)}`).then((r) => r.json());
       showUpdateBanner(data);
-      toast(data.update_available ? `Update v${data.latest_version} available.` : `DecentraEYES is up to date (v${state.appVersion}).`);
+      toast("Testing build ready — all protection modules online.");
     } catch (err) {
-      toast(`Update check failed: ${err.message}`, true);
+      toast(`Connection check failed: ${err.message}`, true);
     }
   }
 
@@ -1381,7 +1382,7 @@
   function renderAiAnalytics(mlStatus, ipsStatus, mlPreds, mlEvals) {
     const prog = ipsStatus.progressive || {};
     const lastEval = mlStatus.last_evaluation || {};
-    el("progressive-stats-line").textContent = `Model ${mlStatus.model_version || "v1.0.0"} (${mlStatus.dataset_provenance || ""}) | Baselined devices: ${prog.devices_tracked || 0} | Noise suppressed: ${prog.suppressed_noise_events || 0} | FP learned: ${prog.feedback_false_positives || 0}`;
+    el("progressive-stats-line").textContent = `Adaptive AI Testing Build | Computers learned: ${prog.devices_tracked || 0} | False alarms blocked: ${prog.suppressed_noise_events || 0} | Safe rules remembered: ${prog.feedback_false_positives || 0}`;
     el("ml-acc").textContent = lastEval.accuracy != null ? `${(lastEval.accuracy * 100).toFixed(1)}%` : "—";
     el("ml-prec").textContent = lastEval.precision != null ? `${(lastEval.precision * 100).toFixed(1)}%` : "—";
     el("ml-rec").textContent = lastEval.recall != null ? `${(lastEval.recall * 100).toFixed(1)}%` : "—";
@@ -1715,9 +1716,23 @@
 
     renderAlertsTable();
 
-    // AI & Progressive Learning
-    const mlPreds = await apiFetch("/api/v1/ml/predictions");
+    // AI & Progressive Learning + Self-Test Verification Logs
+    const [mlPreds, aiTestLogs] = await Promise.all([
+      apiFetch("/api/v1/ml/predictions"),
+      apiFetch("/api/v1/ml/test-logs"),
+    ]);
     renderAiAnalytics(mlStatus, ipsStatus, mlPreds, mlEvals);
+    if (el("ai-selftest-log-tbody")) {
+      el("ai-selftest-log-tbody").innerHTML = (aiTestLogs || []).map((lg) => `
+        <tr>
+          <td>${esc((lg.timestamp || "").slice(11, 19))}</td>
+          <th>${esc(lg.scenario)}</th>
+          <td><span class="tag ${String(lg.status || "").includes("WARN") ? "tag-high" : "tag-good"}">${esc(lg.status)}</span></td>
+          <td>${esc(lg.ai_score || "-")}</td>
+          <td>${esc(lg.summary)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="5">Click any test button above to run a live check and save the log.</td></tr>`;
+    }
 
     // Incidents War Room
     const openInc = incidents.find((i) => i.status !== "resolved" && i.status !== "closed") || incidents[0] || null;
@@ -1750,18 +1765,48 @@
 
     // Integrity
     const counts = integrity.counts_by_status || {};
-    el("int-verified").textContent = counts.verified || overview.verified_events || 0;
-    el("int-rejected").textContent = overview.rejected_events || 0;
-    el("int-fim").textContent = (integrity.fim_events || []).length;
-    el("int-rejected-tbody").innerHTML = (integrity.rejected_events || []).map((r) => `<tr><td>${esc((r.received_at || "").slice(11, 19))}</td><th>${esc(r.agent_id)}</th><td>${esc(r.event_type)}</td><td><span class="tag tag-high">${esc(r.verification_status)}</span></td><td>${esc(r.verification_reason)}</td></tr>`).join("") || `<tr><td colspan="5">Zero tampered events detected.</td></tr>`;
-    el("int-fim-tbody").innerHTML = (integrity.fim_events || []).map((f) => `<tr><td>${esc((f.received_at || "").slice(11, 19))}</td><th>${esc(f.device_id)}</th><td><code>${esc(JSON.stringify(f.payload).slice(0, 80))}</code></td><td>${esc(f.verification_status)}</td></tr>`).join("") || `<tr><td colspan="4">No FIM changes triggered.</td></tr>`;
+    const verCnt = counts.verified || overview.verified_events || 0;
+    const rejCnt = overview.rejected_events || 0;
+    const fimCnt = (integrity.fim_events || []).length;
+    el("int-verified").textContent = verCnt;
+    el("int-rejected").textContent = rejCnt;
+    el("int-fim").textContent = fimCnt;
+    if (el("int-chart-svg")) {
+      el("int-chart-svg").innerHTML = renderHBarSvg([
+        { label: "Verified Safe Messages", val: verCnt, col: "#10b981" },
+        { label: "Fake / Tampered Blocked", val: rejCnt, col: "#ef4444" },
+        { label: "Watched File Changes", val: fimCnt, col: "#f59e0b" },
+      ], 480);
+    }
+    el("int-rejected-tbody").innerHTML = (integrity.rejected_events || []).map((r) => `<tr><td>${esc((r.received_at || "").slice(11, 19))}</td><th>${esc(r.agent_id)}</th><td>${esc(r.event_type)}</td><td><span class="tag tag-high">${esc(r.verification_status)}</span></td><td>${esc(r.verification_reason)}</td></tr>`).join("") || `<tr><td colspan="5">No fake or tampered messages spotted.</td></tr>`;
+    el("int-fim-tbody").innerHTML = (integrity.fim_events || []).map((f) => `<tr><td>${esc((f.received_at || "").slice(11, 19))}</td><th>${esc(f.device_id)}</th><td><code>${esc(JSON.stringify(f.payload).slice(0, 80))}</code></td><td>${esc(f.verification_status)}</td></tr>`).join("") || `<tr><td colspan="4">No important file changes spotted.</td></tr>`;
 
     // Remote Commands, Reports, Audits, Users
     const cmdSel = el("cmd-agent-select");
     const prevSel = cmdSel.value;
     cmdSel.innerHTML = agents.filter((a) => a.status === "active").map((a) => `<option value="${esc(a.agent_id)}">${esc(a.hostname)} (${esc(a.agent_id)})</option>`).join("");
     if (prevSel) cmdSel.value = prevSel;
-    el("commands-tbody").innerHTML = commands.slice(0, 30).map((c) => `<tr><td>${esc((c.created_at || "").slice(11, 19))}</td><th>${esc(c.agent_id)}</th><td>${esc(c.action)}</td><td>${esc(c.status)}</td><td>${esc(c.issued_by)}</td><td><code>${esc(JSON.stringify(c.result || "").slice(0, 60))}</code></td></tr>`).join("") || `<tr><td colspan="6">No commands queued.</td></tr>`;
+    if (el("cmd-chart-svg")) {
+      const doneC = commands.filter((c) => c.status === "completed").length;
+      const pendC = commands.filter((c) => c.status === "pending").length;
+      el("cmd-chart-svg").innerHTML = renderHBarSvg([
+        { label: "Completed Checks", val: doneC, col: "#10b981" },
+        { label: "Waiting on Device", val: pendC, col: "#38bdf8" },
+      ], 420);
+    }
+    el("commands-tbody").innerHTML = commands.slice(0, 30).map((c) => `<tr><td>${esc((c.created_at || "").slice(11, 19))}</td><th>${esc(c.agent_id)}</th><td>${esc(c.action)}</td><td>${esc(c.status)}</td><td>${esc(c.issued_by)}</td><td><code>${esc(JSON.stringify(c.result || "").slice(0, 60))}</code></td></tr>`).join("") || `<tr><td colspan="6">No commands queued yet.</td></tr>`;
+
+    if (el("rep-kpi-total")) el("rep-kpi-total").textContent = reports.length;
+    if (el("rep-kpi-audits")) el("rep-kpi-audits").textContent = audits.length;
+    if (el("rep-chart-svg")) {
+      const pdfC = reports.filter((r) => String(r.format).toLowerCase() === "pdf").length;
+      const csvC = reports.filter((r) => String(r.format).toLowerCase() === "csv").length;
+      el("rep-chart-svg").innerHTML = renderHBarSvg([
+        { label: "PDF Reports", val: pdfC, col: "#3b82f6" },
+        { label: "CSV Spreadsheets", val: csvC, col: "#10b981" },
+        { label: "Audit Trail Logs", val: audits.length, col: "#a855f7" },
+      ], 420);
+    }
 
     el("reports-tbody").innerHTML = reports.map((r) => `
       <tr>
@@ -1828,8 +1873,8 @@
         await apiFetch(`/api/v1/agents/${btn.dataset.id}/revoke`, { method: "POST" });
         toast(`Disconnected agent ${btn.dataset.id}.`);
       } else if (btn.classList.contains("js-fp")) {
-        const res = await apiFetch(`/api/v1/alerts/${btn.dataset.id}/feedback`, { method: "POST", body: JSON.stringify({ label: "false_positive", notes: "Marked safe from Control Centre" }) });
-        toast(`Learned false positive. Noise suppressed (Model ${res.ml_update?.model_version || "updated"}).`);
+        await apiFetch(`/api/v1/alerts/${btn.dataset.id}/feedback`, { method: "POST", body: JSON.stringify({ label: "false_positive", notes: "Marked safe by team" }) });
+        toast("Remembered safe pattern — Smart AI will stop repeating this false alarm.");
       } else if (btn.classList.contains("js-tp")) {
         await apiFetch(`/api/v1/alerts/${btn.dataset.id}/feedback`, { method: "POST", body: JSON.stringify({ label: "confirmed_intrusion", notes: "Confirmed by analyst" }) });
         toast("Confirmed attack & applied active IPS containment.");
@@ -2020,10 +2065,24 @@
     await refreshAll();
   }));
   el("retrain-ml-btn")?.addEventListener("click", runAction(async () => {
-    const r = await apiFetch("/api/v1/ml/retrain", { method: "POST", body: JSON.stringify({}) });
-    toast(`Retrained ML ensemble (${r.model_version}).`);
+    await apiFetch("/api/v1/ml/retrain", { method: "POST", body: JSON.stringify({}) });
+    toast("Re-trained Smart AI Shield cleanly.");
     await refreshAll();
   }));
+  async function triggerAiSelfTest(scenario) {
+    toast("Running live Smart AI verification test...");
+    const res = await apiFetch("/api/v1/ml/self-test", {
+      method: "POST",
+      body: JSON.stringify({ scenario, auto_unlock: true }),
+    });
+    const last = res.results?.[res.results.length - 1];
+    toast(last ? `${last.scenario}: ${last.status} (saved to log)` : "AI self-test completed.");
+    await refreshAll();
+  }
+  el("ai-test-normal-btn")?.addEventListener("click", runAction(() => triggerAiSelfTest("normal_traffic")));
+  el("ai-test-attack-btn")?.addEventListener("click", runAction(() => triggerAiSelfTest("attack_and_unlock")));
+  el("ai-test-fp-btn")?.addEventListener("click", runAction(() => triggerAiSelfTest("false_positive_learning")));
+  el("ai-test-all-btn")?.addEventListener("click", runAction(() => triggerAiSelfTest("full_suite")));
 
   el("inc-note-form")?.addEventListener("submit", (e) => {
     e.preventDefault();

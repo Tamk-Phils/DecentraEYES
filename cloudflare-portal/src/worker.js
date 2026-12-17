@@ -68,7 +68,7 @@ set -euo pipefail
 HUB_URL="\${1:-}"
 INSTALL_DIR="\${HOME}/.decentraeyes"
 echo "=================================================="
-echo "  DecentraEYES Installer (v${LATEST_VERSION})"
+echo "  DecentraEYES Installer (Testing Build)"
 echo "=================================================="
 if [ -n "$HUB_URL" ]; then
   TMP_ZIP="$(mktemp /tmp/decentraeyes-bundle-XXXXXX.zip)"
@@ -99,7 +99,11 @@ else
   python3 -m venv --system-site-packages "$INSTALL_DIR/venv" 2>/dev/null || python3 -m venv "$INSTALL_DIR/venv"
   "$INSTALL_DIR/venv/bin/pip" install -q --upgrade pip >/dev/null 2>&1 || true
   "$INSTALL_DIR/venv/bin/pip" install -e "$INSTALL_DIR/app"
-  echo "Installed! Starting DecentraEYES Hub (Web Console + LAN sharing ready)..."
+  if command -v npm >/dev/null 2>&1 && [ ! -x "$INSTALL_DIR/app/electron-app/node_modules/.bin/electron" ]; then
+    echo "Installing standalone Electron Desktop runtime..."
+    npm --prefix "$INSTALL_DIR/app/electron-app" install --no-audit --no-fund
+  fi
+  echo "Installed! Launching standalone DecentraEYES Desktop App..."
   exec "$INSTALL_DIR/venv/bin/python" "$INSTALL_DIR/app/run_decentraeyes.py" --lan
 fi
 `;
