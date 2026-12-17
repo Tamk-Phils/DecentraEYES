@@ -89,21 +89,28 @@
     }
     if (!data) return;
 
+    const artifacts = data.artifacts || [];
+    const prefArt = artifacts.find((a) => String(a.platform || "").toLowerCase().includes(osKey) && a.size_bytes > 1000000) || artifacts[0];
+    const sizeSpan = document.getElementById("detected-size");
+    if (sizeSpan && prefArt?.size_bytes) sizeSpan.textContent = `(${formatBytes(prefArt.size_bytes)})`;
+
     if (versionEl) versionEl.textContent = `v${data.latest_version || "0.2.0"}`;
     if (primaryBtn && data.download_url) primaryBtn.href = data.download_url;
-    if (installHint) installHint.textContent = data.release_notes || "";
+    if (installHint) {
+      const sizeText = prefArt?.size_bytes ? `Primary package size: ${formatBytes(prefArt.size_bytes)} | Slim CLI Hub: ~40 MB | Remote Sensor: 164 KB` : "";
+      installHint.textContent = `${sizeText}${sizeText && data.release_notes ? " — " : ""}${data.release_notes || ""}`;
+    }
     if (dialogSummaryEl) {
       dialogSummaryEl.textContent = `Latest version v${data.latest_version} — installers and GitHub release artifacts with SHA-256 verification.`;
     }
     if (dialogJsonEl) dialogJsonEl.textContent = JSON.stringify(data, null, 2);
 
-    const artifacts = data.artifacts || [];
     if (tbody) {
       tbody.innerHTML = artifacts.map((a) => `
         <tr>
           <th>${a.filename}</th>
           <td>${a.platform}</td>
-          <td>${formatBytes(a.size_bytes)}</td>
+          <td>${a.size_label || formatBytes(a.size_bytes)}</td>
           <td><code>${(a.sha256 || "github-release").slice(0, 18)}</code></td>
           <td><a class="btn btn-primary" href="${a.download_url}">Download</a></td>
         </tr>

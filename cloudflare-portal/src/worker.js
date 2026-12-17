@@ -88,16 +88,18 @@ if [ -n "$HUB_URL" ]; then
     exec "$INSTALL_DIR/venv/bin/decentraeyes-connect" --hub "$HUB_URL"
   fi
 else
-  echo "Installing full DecentraEYES Control Centre into $INSTALL_DIR..."
+  echo "=================================================="
+  echo "  Installing DecentraEYES Hub (~40 MB Python core)"
+  echo "=================================================="
   mkdir -p "$INSTALL_DIR"
   TMP_DIR="$(mktemp -d /tmp/decentraeyes-hub-XXXXXX)"
   curl -fsSL "${GITHUB_REPO}/archive/refs/heads/main.tar.gz" | tar -xz -C "$TMP_DIR"
   SRC_DIR="$(find "$TMP_DIR" -maxdepth 1 -mindepth 1 -type d | head -n 1)"
   rm -rf "$INSTALL_DIR/app" && mv "$SRC_DIR" "$INSTALL_DIR/app"
-  python3 -m venv "$INSTALL_DIR/venv"
-  "$INSTALL_DIR/venv/bin/pip" install --upgrade pip >/dev/null 2>&1 || true
+  python3 -m venv --system-site-packages "$INSTALL_DIR/venv" 2>/dev/null || python3 -m venv "$INSTALL_DIR/venv"
+  "$INSTALL_DIR/venv/bin/pip" install -q --upgrade pip >/dev/null 2>&1 || true
   "$INSTALL_DIR/venv/bin/pip" install -e "$INSTALL_DIR/app"
-  echo "Installed! Starting DecentraEYES Hub (LAN + VirtualBox enabled)..."
+  echo "Installed! Starting DecentraEYES Hub (Web Console + LAN sharing ready)..."
   exec "$INSTALL_DIR/venv/bin/python" "$INSTALL_DIR/app/run_decentraeyes.py" --lan
 fi
 `;
@@ -120,7 +122,7 @@ if ($HubUrl -ne "") {
   Expand-Archive -Path $zip -DestinationPath $InstallDir -Force
   $appDir = Get-ChildItem -Directory $InstallDir | Where-Object { $_.Name -like "DecentraEYES*" } | Select-Object -First 1
   python -m pip install -e $appDir.FullName
-  Write-Host "Installed! Launch with: python `"$($appDir.FullName)\\run_decentraeyes.py`" --lan"
+  Write-Host "Installed! Launch with: python '$($appDir.FullName)\\run_decentraeyes.py' --lan"
 }
 `;
 
@@ -157,34 +159,62 @@ if ($HubUrl -ne "") {
       const artifacts = [
         {
           filename: `decentraeyes-desktop-${LATEST_VERSION}.tar.gz`,
-          platform: "linux",
-          size_bytes: 120487926,
+          platform: "linux (Electron App)",
+          size_bytes: 120487935,
+          size_label: "114.9 MB",
           sha256: "33f63e7114d80c9c00e6228bfcd2f2274abdda6fc595f7977fee4712d62b55a0",
           download_url: `${GITHUB_RELEASE_BASE}/decentraeyes-desktop-${LATEST_VERSION}.tar.gz`,
         },
         {
+          filename: `DecentraEYES-${LATEST_VERSION}.AppImage`,
+          platform: "linux (AppImage)",
+          size_bytes: 126281430,
+          size_label: "120.4 MB",
+          sha256: "github-release-v0.2.0",
+          download_url: `${GITHUB_RELEASE_BASE}/DecentraEYES-${LATEST_VERSION}.AppImage`,
+        },
+        {
+          filename: `DecentraEYES.Setup.${LATEST_VERSION}.exe`,
+          platform: "windows (Installer)",
+          size_bytes: 121703481,
+          size_label: "116.1 MB",
+          sha256: "github-release-v0.2.0",
+          download_url: `${GITHUB_RELEASE_BASE}/DecentraEYES.Setup.${LATEST_VERSION}.exe`,
+        },
+        {
+          filename: `DecentraEYES.${LATEST_VERSION}.exe`,
+          platform: "windows (Portable)",
+          size_bytes: 110772290,
+          size_label: "105.6 MB",
+          sha256: "github-release-v0.2.0",
+          download_url: `${GITHUB_RELEASE_BASE}/DecentraEYES.${LATEST_VERSION}.exe`,
+        },
+        {
           filename: "decentraeyes-0.1.0-py3-none-any.whl",
-          platform: "python",
-          size_bytes: 156486,
+          platform: "python (Core Wheel)",
+          size_bytes: 156487,
+          size_label: "152.8 KB (~40 MB w/ deps)",
           sha256: "7db4e974320bf0f784ef76f4703d88ae53ff434f23c15f1e64a6a820865e0460",
           download_url: `${GITHUB_RELEASE_BASE}/decentraeyes-0.1.0-py3-none-any.whl`,
         },
         {
           filename: "install_decentraeyes_linux.sh",
-          platform: "linux",
+          platform: "linux (Slim CLI + Web UI)",
           size_bytes: linuxSh.length,
+          size_label: `${(linuxSh.length / 1024).toFixed(1)} KB (~40 MB install)`,
           sha256: shHash,
           download_url: `${origin}/api/v1/installer/linux.sh`,
         },
         {
           filename: "install_decentraeyes_windows.ps1",
-          platform: "windows",
+          platform: "windows (PowerShell CLI)",
           size_bytes: winPs1.length,
+          size_label: `${(winPs1.length / 1024).toFixed(1)} KB (~40 MB install)`,
           sha256: psHash,
           download_url: `${origin}/api/v1/installer/windows.ps1`,
         },
       ];
-      const preferred = artifacts.find((a) => plat.includes(a.platform)) || artifacts[0];
+      const preferred = artifacts.find((a) => a.platform.toLowerCase().includes(plat)) || artifacts[0];
       const payload = {
         current_version: cur,
         latest_version: LATEST_VERSION,

@@ -2,7 +2,7 @@
   const nativeApi = window.decentraEyesNative || null;
 
   const state = {
-    hubUrl: "http://127.0.0.1:8000",
+    hubUrl: window.location.protocol.startsWith("http") ? window.location.origin : "http://127.0.0.1:8000",
     portalUrl: "https://decentraeyes-portal.decentraeyes-hub.workers.dev",
     githubUrl: "https://github.com/Tamk-Phils/DecentraEYES",
     token: null,

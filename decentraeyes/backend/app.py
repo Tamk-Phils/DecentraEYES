@@ -750,6 +750,25 @@ def create_app(
     def serve_website_updates(request: Request) -> dict[str, Any]:
         return check_for_updates(request)
 
+    @app.get("/console", response_class=HTMLResponse)
+    @app.get("/console/", response_class=HTMLResponse)
+    def serve_console_html() -> Response:
+        repo_root = Path(__file__).resolve().parents[2]
+        ui_index = repo_root / "electron-app" / "renderer" / "index.html"
+        if ui_index.is_file():
+            return FileResponse(path=ui_index, media_type="text/html")
+        return HTMLResponse("<h1>DecentraEYES Control Centre UI not found</h1>", status_code=404)
+
+    @app.get("/console/{asset_name}")
+    def serve_console_asset(asset_name: str) -> FileResponse:
+        if "/" in asset_name or ".." in asset_name or "\\" in asset_name:
+            raise HTTPException(status_code=400, detail="Invalid asset name")
+        repo_root = Path(__file__).resolve().parents[2]
+        fpath = repo_root / "electron-app" / "renderer" / asset_name
+        if not fpath.is_file():
+            raise HTTPException(status_code=404, detail="Console asset not found")
+        return FileResponse(path=fpath)
+
     @app.get("/website/{asset_name}")
     def serve_website_asset(asset_name: str) -> FileResponse:
         if "/" in asset_name or ".." in asset_name or "\\" in asset_name:

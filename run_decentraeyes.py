@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import time
+import webbrowser
 from pathlib import Path
 from uuid import uuid4
 
@@ -28,10 +29,16 @@ from decentraeyes.backend.auth import hash_password
 from decentraeyes.backend.database import DatabaseManager, UserRow
 from decentraeyes.common.config import Settings
 from decentraeyes.common.schemas import AgentType, ApprovedAPCreate, TelemetryEvent, UserRole
-from decentraeyes.desktop.client import DesktopApiClient
-from decentraeyes.desktop.main_window import DecentraEYESMainWindow
-from decentraeyes.desktop.qt_compat import QT_BINDING, QtWidgets
 from decentraeyes.evaluation.vm_lab import VirtualMachineLab
+
+try:
+    from decentraeyes.desktop.client import DesktopApiClient
+    from decentraeyes.desktop.main_window import DecentraEYESMainWindow
+    from decentraeyes.desktop.qt_compat import QT_BINDING, QtWidgets
+    HAS_QT = True
+except ImportError:
+    QT_BINDING = "WebBrowser"
+    HAS_QT = False
 
 
 def _detect_lan_ip() -> str:
@@ -395,9 +402,10 @@ def main() -> None:
     print("=" * 64)
     print("DecentraEYES Full Stack Running")
     print(f"  Backend API : {connect_url} (Swagger: {connect_url}/docs)")
+    print(f"  Web Console : {base_url}/console")
     print(f"  Web Portal  : {connect_url}/download")
     print(f"  Enroll Token: {enroll_token}")
-    print(f"  Desktop UI  : {'Electron Control Centre' if args.electron else f'{QT_BINDING} Control Centre'}")
+    print(f"  Desktop UI  : {'Electron Control Centre' if args.electron else (f'{QT_BINDING} Control Centre' if HAS_QT else 'Web Control Centre (/console)')}")
     print(f"  Admin Login : {demo_user} / {demo_pass}")
     print(f"  Local Agent : {local_agent_id} (FIM file: {watched_file})")
     print(f"  Mode        : {mode_desc}")
@@ -427,6 +435,34 @@ def main() -> None:
                 live_wifi_sensor.close()
             local_agent.close()
             server.should_exit = True
+
+    if not HAS_QT:
+        if args.headless_smoke:
+            print(f"Headless slim backend smoke OK: {base_url}/console")
+            stop_event.set()
+            local_agent.close()
+            server.should_exit = True
+            return
+        print(f"Opening DecentraEYES Web Control Centre at {base_url}/console (Ctrl+C to stop)...")
+        try:
+            webbrowser.open(f"{base_url}/console")
+        except Exception:
+            pass
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
+        try:
+            while not stop_event.is_set():
+                time.sleep(0.5)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            stop_event.set()
+            if vm_lab is not None:
+                vm_lab.stop()
+            if live_wifi_sensor is not None:
+                live_wifi_sensor.close()
+            local_agent.close()
+            server.should_exit = True
+        return
 
     if args.headless_smoke:
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
