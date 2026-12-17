@@ -19,7 +19,7 @@ import httpx
 import psutil
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -750,7 +750,10 @@ def create_app(
     def serve_website_updates(request: Request) -> dict[str, Any]:
         return check_for_updates(request)
 
-    @app.get("/console", response_class=HTMLResponse)
+    @app.get("/console")
+    def redirect_console_slash() -> RedirectResponse:
+        return RedirectResponse(url="/console/")
+
     @app.get("/console/", response_class=HTMLResponse)
     def serve_console_html() -> Response:
         repo_root = Path(__file__).resolve().parents[2]
@@ -758,6 +761,16 @@ def create_app(
         if ui_index.is_file():
             return FileResponse(path=ui_index, media_type="text/html")
         return HTMLResponse("<h1>DecentraEYES Control Centre UI not found</h1>", status_code=404)
+
+    @app.get("/console/assets/{asset_name}")
+    def serve_console_icon_asset(asset_name: str) -> FileResponse:
+        if "/" in asset_name or ".." in asset_name or "\\" in asset_name:
+            raise HTTPException(status_code=400, detail="Invalid asset name")
+        repo_root = Path(__file__).resolve().parents[2]
+        fpath = repo_root / "electron-app" / "assets" / asset_name
+        if not fpath.is_file():
+            raise HTTPException(status_code=404, detail="Console icon asset not found")
+        return FileResponse(path=fpath)
 
     @app.get("/console/{asset_name}")
     def serve_console_asset(asset_name: str) -> FileResponse:

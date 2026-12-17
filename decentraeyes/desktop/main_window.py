@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from decentraeyes.desktop.client import DesktopApiClient
-from decentraeyes.desktop.qt_compat import QT_BINDING, QtCore, QtWidgets, Signal
+from decentraeyes.desktop.qt_compat import QT_BINDING, QtCore, QtGui, QtWidgets, Signal
 from decentraeyes.desktop.themes import ThemePalette, build_stylesheet, get_theme
 from decentraeyes.desktop.views.ai_analytics_view import AIAnalyticsView
 from decentraeyes.desktop.views.dashboard_view import DashboardView
@@ -98,6 +98,9 @@ class DecentraEYESMainWindow(QtWidgets.QMainWindow):
         self._active_worker: _SyncWorker | None = None
 
         self.setWindowTitle(f"DecentraEYES Control Centre ({QT_BINDING})")
+        icon_path = Path(__file__).resolve().parents[2] / "electron-app" / "assets" / "icon.png"
+        if icon_path.is_file():
+            self.setWindowIcon(QtGui.QIcon(str(icon_path)))
         self.resize(1400, 880)
 
         self._build_ui()

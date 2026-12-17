@@ -29,7 +29,8 @@
     "files": [
       "main.js",
       "preload.js",
-      "renderer/**/*"
+      "renderer/**/*",
+      "assets/**/*"
     ],
     "publish": [
       {
@@ -39,12 +40,18 @@
     ],
     "linux": {
       "category": "Utility;Security",
+      "icon": "assets/icon.png",
+      "desktop": {
+        "Name": "DecentraEYES",
+        "StartupWMClass": "DecentraEYES"
+      },
       "target": [
         "tar.gz",
         "AppImage"
       ]
     },
     "win": {
+      "icon": "assets/icon.ico",
       "target": [
         "nsis",
         "portable"

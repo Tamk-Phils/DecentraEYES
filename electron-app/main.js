@@ -15,13 +15,46 @@ try {
 let mainWindow = null;
 let localBackendProc = null;
 
+function ensureLinuxDesktopIcon() {
+  if (process.platform !== "linux") return;
+  try {
+    const iconSrc = path.join(__dirname, "assets", "icon.png");
+    if (!fs.existsSync(iconSrc)) return;
+    const iconDir = path.join(os.homedir(), ".local", "share", "icons", "hicolor", "512x512", "apps");
+    const appDir = path.join(os.homedir(), ".local", "share", "applications");
+    fs.mkdirSync(iconDir, { recursive: true });
+    fs.mkdirSync(appDir, { recursive: true });
+    const iconDst = path.join(iconDir, "decentraeyes.png");
+    fs.copyFileSync(iconSrc, iconDst);
+    const desktopFile = path.join(appDir, "decentraeyes.desktop");
+    fs.writeFileSync(
+      desktopFile,
+      [
+        "[Desktop Entry]",
+        "Type=Application",
+        "Name=DecentraEYES",
+        "Comment=DecentraEYES Enterprise Control Centre",
+        `Icon=${iconDst}`,
+        "Terminal=false",
+        "Categories=Utility;Security;",
+        "StartupWMClass=DecentraEYES",
+        "",
+      ].join("\n"),
+    );
+  } catch (_) {}
+}
+
 function createWindow() {
+  app.setName("DecentraEYES");
+  ensureLinuxDesktopIcon();
+  const iconPath = path.join(__dirname, "assets", "icon.png");
   mainWindow = new BrowserWindow({
     width: 1420,
     height: 900,
     minWidth: 1024,
     minHeight: 700,
     title: "DecentraEYES Enterprise Control Centre",
+    ...(fs.existsSync(iconPath) ? { icon: iconPath } : {}),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,

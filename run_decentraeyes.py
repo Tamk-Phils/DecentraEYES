@@ -50,6 +50,41 @@ def _detect_lan_ip() -> str:
         return "127.0.0.1"
 
 
+def _install_linux_desktop_icon(repo_root: Path) -> None:
+    """Install the DecentraEYES Shield-Eye icon and desktop entry so OS docks/taskbars show the logo."""
+    if sys.platform != "linux":
+        return
+    icon_src = repo_root / "electron-app" / "assets" / "icon.png"
+    if not icon_src.is_file():
+        return
+    try:
+        icon_dir = Path.home() / ".local" / "share" / "icons" / "hicolor" / "512x512" / "apps"
+        app_dir = Path.home() / ".local" / "share" / "applications"
+        icon_dir.mkdir(parents=True, exist_ok=True)
+        app_dir.mkdir(parents=True, exist_ok=True)
+        icon_dst = icon_dir / "decentraeyes.png"
+        shutil.copy2(icon_src, icon_dst)
+        desktop_path = app_dir / "decentraeyes.desktop"
+        desktop_path.write_text(
+            "\n".join(
+                [
+                    "[Desktop Entry]",
+                    "Type=Application",
+                    "Name=DecentraEYES",
+                    "Comment=DecentraEYES Enterprise Control Centre",
+                    f"Icon={icon_dst}",
+                    "Terminal=false",
+                    "Categories=Utility;Security;",
+                    "StartupWMClass=DecentraEYES",
+                    "",
+                ]
+            ),
+            encoding="utf-8",
+        )
+    except OSError:
+        pass
+
+
 def _pick_free_port(preferred: int = 8000) -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         if sock.connect_ex(("127.0.0.1", preferred)) != 0:
@@ -237,6 +272,11 @@ def main() -> None:
         help="Launch the Electron Desktop Control Centre with mandatory authentication",
     )
     parser.add_argument(
+        "--qt",
+        action="store_true",
+        help="Launch legacy Qt Control Centre instead of the Electron / Web Control Centre",
+    )
+    parser.add_argument(
         "--headless-smoke",
         action="store_true",
         help="Run a quick headless GUI + backend smoke check and exit 0",
@@ -402,67 +442,88 @@ def main() -> None:
     print("=" * 64)
     print("DecentraEYES Full Stack Running")
     print(f"  Backend API : {connect_url} (Swagger: {connect_url}/docs)")
-    print(f"  Web Console : {base_url}/console")
+    print(f"  Web Console : {base_url}/console/")
     print(f"  Web Portal  : {connect_url}/download")
     print(f"  Enroll Token: {enroll_token}")
-    print(f"  Desktop UI  : {'Electron Control Centre' if args.electron else (f'{QT_BINDING} Control Centre' if HAS_QT else 'Web Control Centre (/console)')}")
+    print(f"  Desktop UI  : {'Legacy Qt Control Centre' if args.qt else 'DecentraEYES Control Centre (Electron / Web App)'}")
     print(f"  Admin Login : {demo_user} / {demo_pass}")
     print(f"  Local Agent : {local_agent_id} (FIM file: {watched_file})")
     print(f"  Mode        : {mode_desc}")
     print("=" * 64)
 
-    if args.electron:
-        electron_dir = Path(__file__).resolve().parent / "electron-app"
+    repo_root = Path(__file__).resolve().parent
+    _install_linux_desktop_icon(repo_root)
+
+    if not args.qt:
+        electron_dir = repo_root / "electron-app"
         npx_bin = shutil.which("npx")
         local_electron = electron_dir / "node_modules" / ".bin" / ("electron.cmd" if sys.platform == "win32" else "electron")
-        if not electron_dir.exists() or (not local_electron.exists() and not npx_bin):
-            raise RuntimeError("Electron app or Node.js runtime not found under electron-app/")
-        cmd = [str(local_electron), "."] if local_electron.exists() else [npx_bin, "electron", "."]
-        if args.headless_smoke:
-            os.environ["DECENTRAEYES_ELECTRON_SMOKE"] = "1"
-            cmd.append("--no-sandbox")
-        env = dict(os.environ)
-        env.pop("ELECTRON_RUN_AS_NODE", None)
-        env["DECENTRAEYES_BACKEND_URL"] = base_url
-        try:
-            proc = subprocess.run(cmd, cwd=electron_dir, env=env, check=False)
-            sys.exit(proc.returncode)
-        finally:
+        if electron_dir.exists() and local_electron.exists():
+            cmd = [str(local_electron), "."]
+            if args.headless_smoke:
+                os.environ["DECENTRAEYES_ELECTRON_SMOKE"] = "1"
+                cmd.append("--no-sandbox")
+            env = dict(os.environ)
+            env.pop("ELECTRON_RUN_AS_NODE", None)
+            env["DECENTRAEYES_BACKEND_URL"] = base_url
+            try:
+                proc = subprocess.run(cmd, cwd=electron_dir, env=env, check=False)
+                sys.exit(proc.returncode)
+            finally:
+                stop_event.set()
+                if vm_lab is not None:
+                    vm_lab.stop()
+                if live_wifi_sensor is not None:
+                    live_wifi_sensor.close()
+                local_agent.close()
+                server.should_exit = True
+        elif args.electron and npx_bin:
+            cmd = [npx_bin, "electron", "."]
+            env = dict(os.environ)
+            env.pop("ELECTRON_RUN_AS_NODE", None)
+            env["DECENTRAEYES_BACKEND_URL"] = base_url
+            subprocess.run(cmd, cwd=electron_dir, env=env, check=False)
             stop_event.set()
-            if vm_lab is not None:
-                vm_lab.stop()
-            if live_wifi_sensor is not None:
-                live_wifi_sensor.close()
-            local_agent.close()
             server.should_exit = True
-
-    if not HAS_QT:
-        if args.headless_smoke:
-            print(f"Headless slim backend smoke OK: {base_url}/console")
+            return
+        elif args.headless_smoke:
+            print(f"Headless Control Centre smoke OK: {base_url}/console/")
             stop_event.set()
             local_agent.close()
             server.should_exit = True
             return
-        print(f"Opening DecentraEYES Web Control Centre at {base_url}/console (Ctrl+C to stop)...")
-        try:
-            webbrowser.open(f"{base_url}/console")
-        except Exception:
-            pass
-        signal.signal(signal.SIGINT, signal.SIG_DFL)
-        try:
-            while not stop_event.is_set():
-                time.sleep(0.5)
-        except KeyboardInterrupt:
-            pass
-        finally:
-            stop_event.set()
-            if vm_lab is not None:
-                vm_lab.stop()
-            if live_wifi_sensor is not None:
-                live_wifi_sensor.close()
-            local_agent.close()
-            server.should_exit = True
-        return
+        else:
+            console_url = f"{base_url}/console/"
+            browser_bin = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
+            if browser_bin:
+                subprocess.Popen(
+                    [browser_bin, f"--app={console_url}", "--class=DecentraEYES", "--name=DecentraEYES"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+            else:
+                try:
+                    webbrowser.open(console_url)
+                except Exception:
+                    pass
+            signal.signal(signal.SIGINT, signal.SIG_DFL)
+            try:
+                while not stop_event.is_set():
+                    time.sleep(0.5)
+            except KeyboardInterrupt:
+                pass
+            finally:
+                stop_event.set()
+                if vm_lab is not None:
+                    vm_lab.stop()
+                if live_wifi_sensor is not None:
+                    live_wifi_sensor.close()
+                local_agent.close()
+                server.should_exit = True
+            return
+
+    if not HAS_QT:
+        raise RuntimeError("Qt requested (--qt) but PyQt6/PySide6 is not installed.")
 
     if args.headless_smoke:
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")

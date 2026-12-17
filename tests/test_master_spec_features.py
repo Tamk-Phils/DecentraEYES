@@ -414,11 +414,15 @@ def test_idps_progressive_learning_auth_website_and_updates(tmp_path: Path) -> N
         s.commit()
 
     with TestClient(app) as client:
-        # 1. Website & Auto-Update Feed
+        # 1. Website, /console Control Centre & Auto-Update Feed
         assert client.get("/").status_code == 200
         assert "DecentraEYES" in client.get("/download").text
         assert client.get("/styles.css").status_code == 200
         assert client.get("/app.js").status_code == 200
+        assert client.get("/console/").status_code == 200
+        assert client.get("/console/styles.css").status_code == 200
+        assert client.get("/console/app.js").status_code == 200
+        assert client.get("/console/assets/icon.png").status_code == 200
         upd_old = client.get("/api/v1/updates/check?current_version=0.1.0&platform=linux").json()
         assert upd_old["update_available"] is True
         assert upd_old["latest_version"] == "0.2.0"
