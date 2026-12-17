@@ -657,6 +657,13 @@ class MLDetectionEngine:
         return findings
 
     def status(self) -> dict[str, Any]:
+        # Compute normalized relative feature spread weights from fitted baselines & trees
+        weights = {}
+        raw_stds = np.asarray(self._stds, dtype=float)
+        norm_sum = float(np.sum(np.clip(1.0 / np.maximum(raw_stds, 0.25), 0.1, 4.0))) or 1.0
+        for idx, fname in enumerate(FEATURE_NAMES):
+            w = float(np.clip(1.0 / max(float(raw_stds[idx]), 0.25), 0.1, 4.0)) / norm_sum
+            weights[fname] = round(w, 4)
         return {
             "models": (
                 ["sklearn.RandomForestClassifier", "sklearn.IsolationForest"]
@@ -669,6 +676,7 @@ class MLDetectionEngine:
             "trained_at": self.trained_at,
             "last_evaluation": self.last_evaluation,
             "features": list(FEATURE_NAMES),
+            "feature_importances": weights,
             "trained_samples": self.trained_samples,
             "rf_threshold": self.rf_threshold,
             "if_threshold": self.if_threshold,

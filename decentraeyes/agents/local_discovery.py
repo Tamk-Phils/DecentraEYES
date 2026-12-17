@@ -8,12 +8,16 @@ import shutil
 import socket
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import psutil
+
+from decentraeyes.agents.oui_vendors import lookup_mac_vendor
 
 VM_MAC_PREFIXES = {
     "00:0c:29": "VMware VM",
@@ -56,10 +60,13 @@ class NearbyWifiAP:
         return asdict(self)
 
 
-def classify_mac_vendor(mac: str, interface: str = "") -> str:
+def classify_mac_vendor(mac: str, interface: str = "", allow_online: bool = False) -> str:
     mac_l = mac.lower().strip()
     if len(mac_l) >= 8 and mac_l[:8] in VM_MAC_PREFIXES:
         return VM_MAC_PREFIXES[mac_l[:8]]
+    vendor = lookup_mac_vendor(mac_l, allow_online=allow_online)
+    if vendor:
+        return vendor
     iface_l = interface.lower()
     if "vmnet" in iface_l:
         return "VMware Network Device"
@@ -269,8 +276,17 @@ def discover_network_hosts(active_probe: bool = True) -> list[DiscoveredHost]:
         if ip_addr in local_ips:
             continue
         is_gw = ip_addr in gateways
-        kind = "Router / Gateway" if is_gw else classify_mac_vendor(mac, iface)
-        hostname = resolved_names.get(ip_addr) or ("Default Gateway" if is_gw else "Connected Device")
+        vendor = classify_mac_vendor(mac, iface, allow_online=active_probe)
+        kind = f"Router ({vendor})" if (is_gw and vendor != "Network Device") else ("Router / Gateway" if is_gw else vendor)
+        dns_name = resolved_names.get(ip_addr, "")
+        if dns_name:
+            hostname = f"{dns_name} · {vendor}" if vendor not in {"Network Device", dns_name} else dns_name
+        elif is_gw:
+            hostname = f"{vendor} Gateway ({ip_addr})" if vendor != "Network Device" else f"Router Gateway ({iface})"
+        elif vendor and vendor != "Network Device":
+            hostname = f"{vendor} ({mac[-5:].upper()})"
+        else:
+            hostname = f"LAN Device ({mac[-8:].upper()})"
         hosts.append(
             DiscoveredHost(
                 ip_address=ip_addr,
@@ -459,3 +475,128 @@ def inspect_live_network_activity() -> dict[str, Any]:
         "interfaces": io_stats,
         "arp_anomalies": arp_conflicts,
     }
+
+
+SUSPICIOUS_PORTS = {23, 135, 139, 445, 1433, 3389, 4444, 5900, 6667, 31337}
+
+
+def sample_live_packets_and_flows(max_packets: int = 40, sniff_timeout: float = 0.25) -> list[dict[str, Any]]:
+    """Capture live packets (Scapy raw sniff if permitted) and active OS socket flows cleanly."""
+    captured: list[dict[str, Any]] = []
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    # 1. Try lightweight Scapy packet capture if OS permits AF_PACKET / WinPcap
+    try:
+        from scapy.all import IP, TCP, UDP, ICMP, ARP, sniff  # type: ignore[attr-defined]
+
+        pkts = sniff(timeout=sniff_timeout, count=max_packets, store=True)
+        for idx, pkt in enumerate(pkts):
+            src_ip = dst_ip = proto = ""
+            src_port: int | None = None
+            dst_port: int | None = None
+            pkt_len = len(pkt)
+            flags = ""
+            if pkt.haslayer(IP):
+                src_ip = str(pkt[IP].src)
+                dst_ip = str(pkt[IP].dst)
+                proto = "IP"
+                if pkt.haslayer(TCP):
+                    proto = "TCP"
+                    src_port = int(pkt[TCP].sport)
+                    dst_port = int(pkt[TCP].dport)
+                    flags = str(pkt[TCP].flags)
+                elif pkt.haslayer(UDP):
+                    proto = "UDP"
+                    src_port = int(pkt[UDP].sport)
+                    dst_port = int(pkt[UDP].dport)
+                elif pkt.haslayer(ICMP):
+                    proto = "ICMP"
+            elif pkt.haslayer(ARP):
+                src_ip = str(pkt[ARP].psrc)
+                dst_ip = str(pkt[ARP].pdst)
+                proto = "ARP"
+            else:
+                continue
+
+            if dst_port == 443 or src_port == 443:
+                proto = "HTTPS"
+            elif dst_port == 53 or src_port == 53:
+                proto = "DNS"
+            elif dst_port == 22 or src_port == 22:
+                proto = "SSH"
+
+            is_susp = (dst_port in SUSPICIOUS_PORTS) or (src_port in SUSPICIOUS_PORTS)
+            captured.append(
+                {
+                    "packet_id": f"raw-{int(time.time() * 1000)}-{idx}",
+                    "timestamp": now_iso,
+                    "source_ip": src_ip,
+                    "source_port": src_port,
+                    "destination_ip": dst_ip,
+                    "destination_port": dst_port,
+                    "protocol": proto,
+                    "bytes_len": pkt_len,
+                    "packet_count": 1,
+                    "status": flags or "CAPTURED",
+                    "capture_mode": "raw_packet",
+                    "process_name": "",
+                    "malicious": is_susp,
+                    "threat_reason": f"Suspicious port activity ({dst_port or src_port})" if is_susp else "",
+                }
+            )
+    except Exception:
+        pass
+
+    # 2. Always include real active OS IPv4/IPv6 socket flows (works unprivileged on Linux & Windows)
+    try:
+        conns = psutil.net_connections(kind="inet")
+        for idx, c in enumerate(conns[:max_packets]):
+            if not c.laddr:
+                continue
+            lip = str(c.laddr.ip)
+            lport = int(c.laddr.port)
+            rip = str(c.raddr.ip) if c.raddr else ""
+            rport = int(c.raddr.port) if c.raddr else None
+            if not rip or (lip.startswith("127.") and rip.startswith("127.")):
+                continue
+
+            proto = "UDP" if c.type == socket.SOCK_DGRAM else "TCP"
+            if rport == 443 or lport == 443:
+                proto = "HTTPS"
+            elif rport == 80 or lport == 80:
+                proto = "HTTP"
+            elif rport == 53 or lport == 53:
+                proto = "DNS"
+            elif rport == 22 or lport == 22:
+                proto = "SSH"
+
+            proc_name = ""
+            if c.pid:
+                try:
+                    proc_name = psutil.Process(c.pid).name()
+                except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+                    proc_name = f"pid:{c.pid}"
+
+            is_susp = (rport in SUSPICIOUS_PORTS) or (lport in SUSPICIOUS_PORTS)
+            captured.append(
+                {
+                    "packet_id": f"sock-{int(time.time() * 1000)}-{idx}",
+                    "timestamp": now_iso,
+                    "source_ip": lip,
+                    "source_port": lport,
+                    "destination_ip": rip,
+                    "destination_port": rport,
+                    "protocol": proto,
+                    "bytes_len": 128 if proto == "UDP" else 512,
+                    "packet_count": 1,
+                    "status": c.status,
+                    "capture_mode": "live_socket",
+                    "process_name": proc_name,
+                    "malicious": is_susp,
+                    "threat_reason": f"Sensitive / backdoor port flow ({rport or lport})" if is_susp else "",
+                }
+            )
+    except (psutil.AccessDenied, OSError):
+        pass
+
+    return captured

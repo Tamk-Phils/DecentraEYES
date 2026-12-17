@@ -27,8 +27,10 @@ from decentraeyes.agents.local_discovery import (
     detect_local_virtualization,
     discover_network_hosts,
     inspect_live_network_activity,
+    sample_live_packets_and_flows,
     scan_nearby_wifi,
 )
+from decentraeyes.agents.oui_vendors import resolve_external_ip_name
 from decentraeyes.backend.auth import (
     AuthenticatedUser,
     ROLE_RANK,
@@ -257,7 +259,40 @@ def create_app(
     app.state.backend_keys = backend_signing_keys
     app.state.discovered_hosts: list[dict[str, Any]] = []
     app.state.nearby_wifi: list[dict[str, Any]] = []
+    app.state.packet_ring: deque[dict[str, Any]] = deque(maxlen=250)
+    app.state.last_packet_sample_ts: float = 0.0
     app.state.app_version = "0.2.0"
+
+    def _ensure_discovered_hosts() -> list[dict[str, Any]]:
+        if not app.state.discovered_hosts:
+            try:
+                app.state.discovered_hosts = [
+                    h.to_dict() for h in discover_network_hosts(active_probe=False)
+                ]
+            except Exception:
+                app.state.discovered_hosts = []
+        return app.state.discovered_hosts
+
+    def _build_ip_device_map(db_sess: Session) -> dict[str, dict[str, str]]:
+        ip_map: dict[str, dict[str, str]] = {}
+        for h in _ensure_discovered_hosts():
+            hip = str(h.get("ip_address") or "")
+            if hip:
+                ip_map[hip] = {
+                    "name": str(h.get("hostname") or f"Host-{hip}"),
+                    "mac": str(h.get("mac_address") or ""),
+                    "kind": str(h.get("device_kind") or "Network Device"),
+                }
+        for d in db_sess.query(DeviceRow).all():
+            dip = str(d.ip_address or "")
+            if dip:
+                existing = ip_map.get(dip, {})
+                ip_map[dip] = {
+                    "name": f"{d.hostname} ({d.os_name})",
+                    "mac": existing.get("mac", ""),
+                    "kind": f"Verified {d.os_name}",
+                }
+        return ip_map
 
     # Seed active ML model provenance record on startup if empty
     with dbm.SessionLocal() as s:
@@ -1637,8 +1672,17 @@ pause
                 talkers[r.source_ip] += max(b, pk)
             proto = str(p.get("protocol") or ("ARP" if r.event_type == "net_arp_spoof" else "TCP/IP"))
             protocols[proto] += pk
+        for rp in list(app.state.packet_ring):
+            b = int(rp.get("bytes_len", 0) or 0)
+            pk = int(rp.get("packet_count", 1) or 1)
+            total_bytes += b
+            total_packets += pk
+            sip = str(rp.get("source_ip") or "")
+            if sip:
+                talkers[sip] += max(b, pk)
+            protocols[str(rp.get("protocol") or "TCP")] += pk
         return {
-            "total_events": len(rows),
+            "total_events": len(rows) + len(app.state.packet_ring),
             "total_bytes": total_bytes,
             "total_packets": total_packets,
             "top_talkers": [{"ip": ip, "volume": vol} for ip, vol in sorted(talkers.items(), key=lambda x: -x[1])[:10]],
@@ -1650,7 +1694,7 @@ pause
         _: AuthenticatedUser = Depends(require_role(UserRole.VIEWER)),
     ) -> dict[str, Any]:
         return {
-            "hosts": app.state.discovered_hosts,
+            "hosts": _ensure_discovered_hosts(),
             "virtualization": detect_local_virtualization(),
         }
 
@@ -1659,6 +1703,169 @@ pause
         _: AuthenticatedUser = Depends(require_role(UserRole.VIEWER)),
     ) -> dict[str, Any]:
         return inspect_live_network_activity()
+
+    def _collect_and_enrich_packets(
+        db_sess: Session,
+        force_capture: bool = False,
+        limit: int = 120,
+    ) -> list[dict[str, Any]]:
+        now_m = time.monotonic()
+        if force_capture or (now_m - app.state.last_packet_sample_ts >= 1.5):
+            app.state.last_packet_sample_ts = now_m
+            fresh = sample_live_packets_and_flows(max_packets=45, sniff_timeout=0.25 if force_capture else 0.12)
+            for p in fresh:
+                app.state.packet_ring.appendleft(p)
+
+        ip_map = _build_ip_device_map(db_sess)
+        dev_name_by_id = {d.device_id: d.hostname for d in db_sess.query(DeviceRow).all()}
+
+        open_alerts_by_ip: dict[str, tuple[str, str]] = {}
+        for al in db_sess.query(AlertRow).order_by(AlertRow.created_at.desc()).limit(200).all():
+            if al.source_ip and al.source_ip not in open_alerts_by_ip:
+                open_alerts_by_ip[al.source_ip] = (al.severity, al.title)
+        blocked_ips = {
+            pa.target_value
+            for pa in db_sess.query(PreventionActionRow)
+            .filter(PreventionActionRow.status.in_(["active", "simulated_dry_run"]))
+            .all()
+        }
+
+        def _describe_endpoint(ip: str | None, dev_id: str | None = None) -> tuple[str, str, str]:
+            if ip and ip in ip_map:
+                m = ip_map[ip]
+                return m["name"], m["mac"], m["kind"]
+            if dev_id and dev_id in dev_name_by_id:
+                return dev_name_by_id[dev_id], "", "Monitored Agent"
+            if not ip:
+                return "Unknown Device", "", "Unknown"
+            if ip.startswith(("127.", "::1")):
+                return "Localhost Loopback", "00:00:00:00:00:00", "Localhost"
+            if ip.startswith(("10.", "192.168.", "172.16.", "172.17.", "172.18.", "172.19.")):
+                return f"Subnet Node ({ip})", "", "Local Subnet"
+            return resolve_external_ip_name(ip), "", "Cloud / WAN Peer"
+
+        combined: list[dict[str, Any]] = []
+        # Include recent ingested network/security telemetry packets
+        ev_rows = (
+            db_sess.query(EventRow)
+            .filter(
+                (EventRow.source_ip.isnot(None))
+                | (EventRow.destination_ip.isnot(None))
+                | (EventRow.event_type.like("net_%"))
+            )
+            .order_by(EventRow.received_at.desc())
+            .limit(80)
+            .all()
+        )
+        for r in ev_rows:
+            pl = json.loads(r.payload_json or "{}")
+            sip = str(r.source_ip or pl.get("source_ip") or "")
+            dip = str(r.destination_ip or pl.get("destination_ip") or "local-hub")
+            if not sip:
+                continue
+            s_name, s_mac, s_kind = _describe_endpoint(sip, r.device_id)
+            d_name, d_mac, _ = _describe_endpoint(dip, r.device_id)
+            alert_match = open_alerts_by_ip.get(sip)
+            is_attack_ev = r.event_type in {"net_port_scan", "net_arp_spoof", "wifi_evil_twin", "wifi_deauth_flood", "auth_brute_force"}
+            mal = bool(alert_match or sip in blocked_ips or is_attack_ev or pl.get("malicious"))
+            sev = alert_match[0] if alert_match else ("critical" if is_attack_ev else "low")
+            reason = alert_match[1] if alert_match else (
+                "Blocked Attacker IP" if sip in blocked_ips else (r.event_type if is_attack_ev else "")
+            )
+            combined.append(
+                {
+                    "packet_id": r.event_id,
+                    "timestamp": _ensure_utc(r.event_timestamp).isoformat(),
+                    "source_ip": sip,
+                    "source_port": pl.get("source_port"),
+                    "source_device_name": s_name,
+                    "source_mac": s_mac,
+                    "source_device_kind": s_kind,
+                    "destination_ip": dip,
+                    "destination_port": pl.get("destination_port"),
+                    "destination_device_name": d_name,
+                    "destination_mac": d_mac,
+                    "protocol": str(pl.get("protocol") or ("ARP" if "arp" in r.event_type else "TCP/IP")),
+                    "bytes_len": int(pl.get("bytes_total", 0) or 256),
+                    "packet_count": int(pl.get("packet_count", 1) or 1),
+                    "status": "BLOCKED" if sip in blocked_ips else ("ALERT" if mal else "VERIFIED"),
+                    "capture_mode": "agent_telemetry",
+                    "process_name": str(pl.get("process_name") or r.agent_id),
+                    "malicious": mal,
+                    "severity": sev if mal else "info",
+                    "threat_reason": reason,
+                }
+            )
+
+        # Merge live host socket & raw captured packets
+        for p in list(app.state.packet_ring):
+            sip = str(p.get("source_ip") or "")
+            dip = str(p.get("destination_ip") or "")
+            s_name, s_mac, s_kind = _describe_endpoint(sip)
+            d_name, d_mac, _ = _describe_endpoint(dip)
+            alert_match = open_alerts_by_ip.get(sip) or open_alerts_by_ip.get(dip)
+            mal = bool(p.get("malicious") or alert_match or sip in blocked_ips or dip in blocked_ips)
+            sev = alert_match[0] if alert_match else ("high" if p.get("malicious") else "info")
+            reason = str(p.get("threat_reason") or (alert_match[1] if alert_match else ("Blocked IP" if sip in blocked_ips or dip in blocked_ips else "")))
+            combined.append(
+                {
+                    **p,
+                    "source_device_name": s_name,
+                    "source_mac": s_mac,
+                    "source_device_kind": s_kind,
+                    "destination_device_name": d_name,
+                    "destination_mac": d_mac,
+                    "malicious": mal,
+                    "severity": sev,
+                    "threat_reason": reason,
+                }
+            )
+
+        combined.sort(key=lambda x: (not x["malicious"], str(x.get("timestamp") or "")), reverse=False)
+        # Keep malicious first/visible alongside newest timestamps
+        malicious_rows = [x for x in combined if x["malicious"]]
+        benign_rows = [x for x in combined if not x["malicious"]]
+        malicious_rows.sort(key=lambda x: str(x.get("timestamp") or ""), reverse=True)
+        benign_rows.sort(key=lambda x: str(x.get("timestamp") or ""), reverse=True)
+        return (malicious_rows + benign_rows)[:limit]
+
+    @app.get("/api/v1/network/packets")
+    def get_captured_packets(
+        limit: int = Query(default=100, ge=1, le=300),
+        malicious_only: bool = False,
+        _: AuthenticatedUser = Depends(require_role(UserRole.VIEWER)),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        rows = _collect_and_enrich_packets(db, force_capture=False, limit=limit)
+        if malicious_only:
+            rows = [r for r in rows if r["malicious"]]
+        return {
+            "count": len(rows),
+            "malicious_count": sum(1 for r in rows if r["malicious"]),
+            "packets": rows,
+        }
+
+    @app.post("/api/v1/network/capture-packets")
+    def trigger_packet_capture(
+        actor: AuthenticatedUser = Depends(require_role(UserRole.ANALYST)),
+        db: Session = Depends(get_db),
+    ) -> dict[str, Any]:
+        rows = _collect_and_enrich_packets(db, force_capture=True, limit=150)
+        _record_audit(
+            db,
+            actor.username,
+            actor.role.value,
+            "capture_packets",
+            "network",
+            "live_capture",
+            {"packets_captured": len(rows), "malicious_found": sum(1 for r in rows if r["malicious"])},
+        )
+        db.commit()
+        return {
+            "count": len(rows),
+            "malicious_count": sum(1 for r in rows if r["malicious"]),
+            "packets": rows,
+        }
 
     @app.post("/api/v1/network/scan-local")
     def scan_local_network(
@@ -1964,26 +2171,36 @@ pause
         if layer:
             q = q.filter(AlertRow.detection_layer == layer)
         rows = q.order_by(AlertRow.created_at.desc()).limit(limit).all()
-        return [
-            AlertOut(
-                alert_id=r.alert_id,
-                event_id=r.event_id,
-                device_id=r.device_id,
-                agent_id=r.agent_id,
-                title=r.title,
-                description=r.description,
-                explanation=r.explanation,
-                severity=Severity(r.severity),
-                detection_layer=DetectionLayer(r.detection_layer),
-                rule_or_model=r.rule_or_model,
-                confidence=r.confidence,
-                status=AlertStatus(r.status),
-                source_ip=r.source_ip,
-                incident_id=r.incident_id,
-                created_at=_ensure_utc(r.created_at),
+        ip_map = _build_ip_device_map(db)
+        dev_names = {d.device_id: f"{d.hostname} ({d.os_name})" for d in db.query(DeviceRow).all()}
+        out_alerts: list[AlertOut] = []
+        for r in rows:
+            m = ip_map.get(r.source_ip or "", {})
+            src_dev_name = m.get("name") or dev_names.get(r.device_id) or (
+                f"External Host ({r.source_ip})" if r.source_ip else r.device_id
             )
-            for r in rows
-        ]
+            out_alerts.append(
+                AlertOut(
+                    alert_id=r.alert_id,
+                    event_id=r.event_id,
+                    device_id=r.device_id,
+                    agent_id=r.agent_id,
+                    title=r.title,
+                    description=r.description,
+                    explanation=r.explanation,
+                    severity=Severity(r.severity),
+                    detection_layer=DetectionLayer(r.detection_layer),
+                    rule_or_model=r.rule_or_model,
+                    confidence=r.confidence,
+                    status=AlertStatus(r.status),
+                    source_ip=r.source_ip,
+                    source_device_name=src_dev_name,
+                    source_mac=m.get("mac") or None,
+                    incident_id=r.incident_id,
+                    created_at=_ensure_utc(r.created_at),
+                )
+            )
+        return out_alerts
 
     @app.patch("/api/v1/alerts/{alert_id}")
     def update_alert_status(
@@ -2139,6 +2356,7 @@ pause
         return {
             "policy": app.state.ips.policy,
             "progressive": engine.progressive.status(),
+            "protected_ips": sorted(getattr(app.state.ips, "protected_ips", {"127.0.0.1", "::1"})),
             "active_blocks": [
                 {
                     "action_id": a.action_id,

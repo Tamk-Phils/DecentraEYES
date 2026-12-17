@@ -237,6 +237,8 @@ class AlertOut(BaseModel):
     confidence: float = 1.0
     status: AlertStatus
     source_ip: str | None = None
+    source_device_name: str | None = None
+    source_mac: str | None = None
     incident_id: str | None = None
     created_at: datetime
 

@@ -362,6 +362,53 @@ input, select {
 }
 .host-addr-box small { color: var(--muted); font-size: 11px; text-transform: uppercase; font-weight: 700; }
 
+/* 3D Cyber Network Map & Packet Capture */
+.map3d-stage {
+  position: relative;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: light-dark(#091428, #010612);
+}
+#cyber-map-3d {
+  width: 100%;
+  height: 430px;
+  display: block;
+  cursor: grab;
+}
+#cyber-map-3d:active { cursor: grabbing; }
+.map-hud {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: min(460px, 90%);
+  padding: 8px 12px;
+  background: rgba(4, 13, 33, 0.88);
+  border: 1px solid #1e60a8;
+  color: #e6f1ff;
+  font-size: 12px;
+  pointer-events: none;
+}
+.map-hud strong { display: block; color: #38bdf8; margin-bottom: 2px; }
+.map-hud small { color: #a5c4eb; display: block; }
+tr.pkt-malicious th, tr.pkt-malicious td {
+  background: light-dark(#fef2f2, #230910) !important;
+  border-bottom-color: rgba(239, 68, 68, 0.45);
+}
+#pkt-all-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.map-hud-actions {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ai-charts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 1120px) { .ai-charts-grid { grid-template-columns: 1fr; } }
+.rule-thresh-in { width: 78px !important; padding: 4px 6px !important; font-size: 12px !important; }
+#explain-body .explain-kv { display: grid; grid-template-columns: 135px 1fr; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+
 /* Network Flow Probe */
 .net-probe-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; }
 .net-probe-left, .net-probe-right { display: grid; gap: 12px; }

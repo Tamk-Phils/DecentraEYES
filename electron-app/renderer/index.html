@@ -473,28 +473,98 @@
           </div>
         </section>
 
-        <!-- MODULE 3: Networks & Flow Probe -->
+        <!-- MODULE 3: Networks, 3D Cyber Map & Live Packet Capture -->
         <section id="view-networks" class="view">
           <div class="section-head">
-            <h3>Flow Probe &amp; Live Network Discovery</h3>
+            <h3>3D Cyber Network Map &amp; Live Packet Capture</h3>
             <div class="row-actions">
-              <button type="button" id="scan-lan-btn" class="btn btn-primary">Scan LAN &amp; VMs Now</button>
-              <button type="button" id="refresh-live-net-btn" class="btn btn-secondary">Refresh Live Sockets</button>
+              <button type="button" id="scan-lan-btn" class="btn btn-primary">Scan Connected Devices</button>
+              <button type="button" id="capture-pkts-btn" class="btn btn-good">Capture Live Packets</button>
+              <button type="button" id="refresh-live-net-btn" class="btn btn-secondary">Refresh View</button>
             </div>
           </div>
 
           <div class="kpi-strip-5">
             <div class="card kpi-mini"><small>Observed Bytes</small><strong id="net-kpi-bytes">0</strong></div>
-            <div class="card kpi-mini"><small>Packets Analyzed</small><strong id="net-kpi-pkts">0</strong></div>
-            <div class="card kpi-mini"><small>Discovered LAN/VM Hosts</small><strong id="net-kpi-hosts">0</strong></div>
+            <div class="card kpi-mini"><small>Packets Captured</small><strong id="net-kpi-pkts">0</strong></div>
+            <div class="card kpi-mini"><small>Connected Devices</small><strong id="net-kpi-hosts">0</strong></div>
             <div class="card kpi-mini"><small>Active Sockets</small><strong id="net-kpi-socks">0</strong></div>
-            <div class="card kpi-mini"><small>ARP Conflicts</small><strong id="net-kpi-arp">0</strong></div>
+            <div class="card kpi-mini"><small>Malicious Packets</small><strong id="net-kpi-arp" style="color:var(--danger);">0</strong></div>
+          </div>
+
+          <!-- Interactive 3D Cyber Topology Map -->
+          <article class="card net-3d-card">
+            <div class="section-head">
+              <div>
+                <h3 style="margin-bottom:2px;">3D Cyber Network Topology &amp; Live Packet Tracer</h3>
+                <span class="muted meta-small" id="arp-status-text">Drag to orbit in 3D · Scroll to zoom · Click any node to inspect packets &amp; device identity</span>
+              </div>
+              <div class="row-actions">
+                <button type="button" id="map3d-orbit-btn" class="btn btn-secondary btn-sm">Pause Orbit</button>
+                <button type="button" id="map3d-mal-btn" class="btn btn-secondary btn-sm">Malicious Beams Only</button>
+                <button type="button" id="map3d-zin-btn" class="btn btn-secondary btn-sm">Zoom +</button>
+                <button type="button" id="map3d-zout-btn" class="btn btn-secondary btn-sm">Zoom -</button>
+                <button type="button" id="map3d-reset-btn" class="btn btn-secondary btn-sm">Reset 3D</button>
+              </div>
+            </div>
+            <div class="map3d-stage">
+              <canvas id="cyber-map-3d" width="1100" height="430" aria-label="Interactive 3D Cyber Network Map"></canvas>
+              <div id="map-hud-info" class="map-hud">
+                <strong>3D Topology Ready</strong>
+                <small>Drag canvas to rotate · Click any 3D host tower for source/dest packet details</small>
+              </div>
+              <div id="map-hud-actions" class="map-hud-actions" hidden>
+                <button type="button" id="hud-filter-node-btn" class="btn btn-primary btn-sm">Filter Packets for Node</button>
+                <button type="button" id="hud-block-node-btn" class="btn btn-danger btn-sm">Block Node IP</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Captured Packets with Source/Destination IP & Malicious Device Name Attribution -->
+          <article class="card" id="captured-packets-card">
+            <div class="section-head">
+              <div>
+                <h3 style="margin-bottom:2px;">Captured Packets &amp; Source/Destination IP Attribution</h3>
+                <span class="muted meta-small">Shows live captured packets/flows and attributes every malicious packet directly to its originating device name, MAC, and IP.</span>
+              </div>
+              <div class="row-actions">
+                <button type="button" id="pkt-all-btn" class="btn btn-secondary btn-sm active">All Packets</button>
+                <button type="button" id="pkt-mal-btn" class="btn btn-danger btn-sm">Malicious Only (<span id="pkt-mal-count">0</span>)</button>
+              </div>
+            </div>
+            <div tabindex="0" role="region" aria-label="Captured Packets" class="table-wrapper">
+              <table>
+                <thead><tr><th>Time</th><th>Source Device</th><th>Source IP:Port</th><th>Destination Device</th><th>Destination IP:Port</th><th>Protocol</th><th>Size</th><th>Status / Threat</th></tr></thead>
+                <tbody id="captured-packets-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <div class="grid-two">
+            <article class="card">
+              <h3>Connected Network Devices (Wi-Fi / LAN / VirtualBox / Verified Hosts)</h3>
+              <div tabindex="0" role="region" aria-label="LAN Hosts" class="table-wrapper">
+                <table>
+                  <thead><tr><th>Device Name</th><th>IP Address</th><th>MAC Address</th><th>Type / OS</th><th>Interface</th><th>IPS</th></tr></thead>
+                  <tbody id="lan-hosts-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+            <article class="card">
+              <h3>Live Host Sockets</h3>
+              <div tabindex="0" role="region" aria-label="Live Sockets" class="table-wrapper">
+                <table>
+                  <thead><tr><th>Local Socket</th><th>Remote IP</th><th>Port</th><th>State</th><th>PID</th></tr></thead>
+                  <tbody id="live-conns-tbody"></tbody>
+                </table>
+              </div>
+            </article>
           </div>
 
           <div class="net-probe-grid">
             <div class="net-probe-left">
               <article class="card">
-                <div class="section-head"><h3>Overview of Network Traffic</h3><span class="muted" id="arp-status-text">Checking ARP...</span></div>
+                <h3>Overview of Network Traffic</h3>
                 <div id="net-flow-chart" class="chart-host"></div>
               </article>
               <article class="card">
@@ -518,42 +588,32 @@
               </article>
             </div>
           </div>
-
-          <div class="grid-two">
-            <article class="card">
-              <h3>Discovered LAN &amp; Virtual Machine Hosts</h3>
-              <div tabindex="0" role="region" aria-label="LAN Hosts" class="table-wrapper">
-                <table>
-                  <thead><tr><th>IP Address</th><th>MAC Address</th><th>Hostname</th><th>Kind</th><th>Interface</th><th>IPS</th></tr></thead>
-                  <tbody id="lan-hosts-tbody"></tbody>
-                </table>
-              </div>
-            </article>
-            <article class="card">
-              <h3>Live Host Sockets</h3>
-              <div tabindex="0" role="region" aria-label="Live Sockets" class="table-wrapper">
-                <table>
-                  <thead><tr><th>Local Socket</th><th>Remote IP</th><th>Port</th><th>State</th><th>PID</th></tr></thead>
-                  <tbody id="live-conns-tbody"></tbody>
-                </table>
-              </div>
-            </article>
-          </div>
         </section>
 
-        <!-- MODULE 4: Wireless Security / Wi-Fi Monitor -->
+        <!-- MODULE 4: Advanced Wireless Security / 802.11 Defense -->
         <section id="view-wireless" class="view">
           <div class="section-head">
-            <h3>WiFi Monitor &amp; Evil-Twin Guard</h3>
+            <h3>802.11 Wireless Airspace &amp; Evil-Twin Defense</h3>
             <div class="row-actions">
               <button type="button" id="scan-wifi-btn" class="btn btn-primary">Scan Nearby Wi-Fi</button>
             </div>
           </div>
 
+          <div class="kpi-strip-5">
+            <div class="card kpi-mini"><small>In-Range SSIDs</small><strong id="wifi-kpi-total">0</strong></div>
+            <div class="card kpi-mini"><small>Approved Routers</small><strong id="wifi-kpi-approved" style="color:var(--good);">0</strong></div>
+            <div class="card kpi-mini"><small>Open / Weak Encryption</small><strong id="wifi-kpi-open" style="color:var(--warn);">0</strong></div>
+            <div class="card kpi-mini"><small>Evil-Twin / Deauth Alerts</small><strong id="wifi-kpi-threats" style="color:var(--danger);">0</strong></div>
+            <div class="card kpi-mini"><small>Peak Signal RSSI</small><strong id="wifi-top-rssi">- dBm</strong></div>
+          </div>
+
           <div class="wifi-grid">
             <article class="card">
-              <div class="section-head"><h3>RSSI Signal Spectrum</h3><strong id="wifi-top-rssi" class="muted">- dBm</strong></div>
+              <div class="section-head"><h3>RSSI Signal Spectrum</h3></div>
               <div id="wifi-spectrum-svg" class="chart-host"></div>
+              <hr class="sep">
+              <h4 style="margin-bottom:6px;">Channel Congestion Matrix</h4>
+              <div id="wifi-chan-svg" class="chart-host"></div>
             </article>
 
             <div class="wifi-center">
@@ -570,7 +630,7 @@
 
             <aside class="wifi-right">
               <article class="card threat-meter-card">
-                <h3>Threat Level</h3>
+                <h3>Airspace Threat Level</h3>
                 <div class="traffic-lights">
                   <span class="tl tl-green" id="tl-low">Low</span>
                   <span class="tl tl-amber" id="tl-med">Medium</span>
@@ -579,8 +639,19 @@
                 <div id="wifi-status-callout" class="wifi-callout">Monitoring nearby 802.11 airspace</div>
               </article>
               <article class="card">
-                <h3>Approved Routers</h3>
-                <div tabindex="0" role="region" aria-label="Approved APs" class="table-wrapper">
+                <h3>Add Approved Router</h3>
+                <form id="add-ap-form" class="stack-form">
+                  <input id="ap-ssid-in" type="text" placeholder="Router SSID (name)" required>
+                  <input id="ap-bssid-in" type="text" placeholder="BSSID MAC (AA:BB:CC:11:22:33)" required>
+                  <div class="row-actions">
+                    <select id="ap-enc-in" style="flex:1;"><option value="WPA3-SAE">WPA3-SAE</option><option value="WPA2-PSK" selected>WPA2-PSK</option><option value="WPA2-Enterprise">WPA2-Enterprise</option></select>
+                    <input id="ap-chan-in" type="number" min="1" max="177" value="6" style="width:74px;" title="Channel">
+                  </div>
+                  <button type="submit" class="btn btn-good btn-sm">Approve BSSID</button>
+                </form>
+                <hr class="sep">
+                <h4>Approved Routers</h4>
+                <div tabindex="0" role="region" aria-label="Approved APs" class="table-wrapper" style="max-block-size:160px;">
                   <table>
                     <thead><tr><th>SSID</th><th>BSSID</th><th>Action</th></tr></thead>
                     <tbody id="approved-aps-tbody"></tbody>
@@ -591,22 +662,45 @@
           </div>
 
           <article class="card">
-            <h3>Nearby Wi-Fi Networks</h3>
+            <h3>Nearby Wi-Fi Networks &amp; Security Audit</h3>
             <div tabindex="0" role="region" aria-label="Nearby Wi-Fi" class="table-wrapper">
               <table>
-                <thead><tr><th>SSID</th><th>BSSID</th><th>Channel</th><th>Signal</th><th>Encryption</th><th>Trust</th><th>Action</th></tr></thead>
+                <thead><tr><th>SSID</th><th>BSSID</th><th>Ch</th><th>Signal</th><th>Encryption</th><th>Trust</th><th>Action</th></tr></thead>
                 <tbody id="wifi-nearby-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+          <article class="card">
+            <h3>802.11 Wireless Intrusion &amp; Deauth Stream</h3>
+            <div tabindex="0" role="region" aria-label="Wireless Events" class="table-wrapper">
+              <table>
+                <thead><tr><th>Time</th><th>Sensor</th><th>Event Type</th><th>SSID</th><th>BSSID</th></tr></thead>
+                <tbody id="wifi-events-tbody"></tbody>
               </table>
             </div>
           </article>
         </section>
 
-        <!-- MODULE 5: Intrusion Prevention System (IPS) -->
+        <!-- MODULE 5: Advanced Intrusion Prevention System (IPS) -->
         <section id="view-prevention" class="view">
+          <div class="section-head">
+            <h3>Active Intrusion Prevention &amp; Host Firewall Matrix</h3>
+            <div class="row-actions">
+              <button type="button" id="export-ips-csv-btn" class="btn btn-secondary btn-sm">Export Blocklist CSV</button>
+            </div>
+          </div>
+
+          <div class="kpi-strip-4">
+            <div class="card kpi-mini"><small>Enforcement Posture</small><strong id="ips-kpi-mode">Balanced</strong></div>
+            <div class="card kpi-mini"><small>Active IP Blocks</small><strong id="ips-kpi-blocks" style="color:var(--danger);">0</strong></div>
+            <div class="card kpi-mini"><small>Protected Self-Lockout IPs</small><strong id="ips-kpi-protected" style="color:var(--good);">0</strong></div>
+            <div class="card kpi-mini"><small>Trusted Allowlist Rules</small><strong id="ips-kpi-baselines">0</strong></div>
+          </div>
+
           <div class="grid-two">
             <div class="card">
-              <h3>Active IPS Prevention Policy</h3>
-              <p class="muted">Automatically blocks verified high-confidence intrusions while protecting gateways, loopback, and trusted allowlists.</p>
+              <h3>Active IPS Policy &amp; Manual Containment</h3>
+              <p class="muted">Blocks confirmed hostile IPs automatically while strictly protecting localhost, gateways, and trusted baselines against self-lockout.</p>
               <div class="row-actions">
                 <select id="ips-policy-select" aria-label="IPS Policy">
                   <option value="monitor_only">Monitor Only (Alert without blocking)</option>
@@ -615,19 +709,24 @@
                 </select>
                 <button type="button" id="save-ips-policy-btn" class="btn btn-primary">Apply IPS Policy</button>
               </div>
+              <p id="ips-protected-line" class="muted meta-small" style="margin-top:8px;">Protected Gateways &amp; Loopback: 127.0.0.1</p>
               <hr class="sep">
               <form id="manual-block-form" class="row-actions">
-                <input id="block-ip-input" type="text" placeholder="Source IP to block" required>
+                <input id="block-ip-input" type="text" placeholder="Attacker IP to block" required>
                 <input id="block-reason-input" type="text" placeholder="Reason" value="Manual IPS containment">
                 <button type="submit" class="btn btn-danger">Block IP Now</button>
               </form>
+              <hr class="sep">
+              <h4>Firewall Containment Distribution</h4>
+              <div id="ips-chart-svg" class="chart-host"></div>
             </div>
 
             <div class="card">
               <h3>Trusted Baselines &amp; Allowlist</h3>
+              <p class="muted">Safelist legitimate scanners, admin gateways, or peer servers so IPS never blocks them.</p>
               <form id="add-baseline-form" class="row-actions">
                 <input id="baseline-ip-input" type="text" placeholder="Trusted IP (e.g. 10.0.0.50)" required>
-                <input id="baseline-notes-input" type="text" placeholder="Notes">
+                <input id="baseline-notes-input" type="text" placeholder="Notes (e.g. Backup server)">
                 <button type="submit" class="btn btn-secondary">Trust IP</button>
               </form>
               <div tabindex="0" role="region" aria-label="Trusted Baselines" class="table-wrapper">
@@ -640,74 +739,143 @@
           </div>
 
           <div class="card">
-            <h3>Active Firewall &amp; Containment History</h3>
+            <h3>Active Firewall Blocks &amp; Threat Origin Attribution</h3>
             <div tabindex="0" role="region" aria-label="IPS Actions" class="table-wrapper">
               <table>
-                <thead><tr><th>Time</th><th>Target</th><th>Action</th><th>Mode</th><th>Status</th><th>Reason</th><th>Rollback</th></tr></thead>
+                <thead><tr><th>Time</th><th>Blocked IP</th><th>Attributed Source Device</th><th>Action</th><th>Mode</th><th>Status</th><th>Reason</th><th>Rollback</th></tr></thead>
                 <tbody id="ips-actions-tbody"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- MODULE 6: Threat Rules & Open Alerts -->
+        <!-- MODULE 6: Advanced Threat Rules & Alert Triage -->
         <section id="view-detection" class="view">
+          <div class="kpi-strip-5">
+            <div class="card kpi-mini"><small>Open Alerts</small><strong id="det-kpi-open" style="color:var(--danger);">0</strong></div>
+            <div class="card kpi-mini"><small>Critical / High</small><strong id="det-kpi-crithigh">0</strong></div>
+            <div class="card kpi-mini"><small>Active Rules</small><strong id="det-kpi-rules" style="color:var(--good);">0</strong></div>
+            <div class="card kpi-mini"><small>Avg Confidence</small><strong id="det-kpi-conf">-</strong></div>
+            <div class="card kpi-mini"><small>False Positives Damped</small><strong id="det-kpi-fp">0</strong></div>
+          </div>
+
+          <div class="grid-two">
+            <article class="card">
+              <h3>Alerts by Detection Layer</h3>
+              <div id="det-layer-svg" class="chart-host"></div>
+            </article>
+            <article class="card">
+              <h3>Alerts by Severity Tier</h3>
+              <div id="det-sev-svg" class="chart-host"></div>
+            </article>
+          </div>
+
           <div class="card">
             <div class="section-head">
-              <h3>Detection Mode &amp; Deterministic Rules</h3>
+              <h3>Detection Mode &amp; Rule Threshold Tuning</h3>
               <div class="row-actions">
                 <select id="det-mode-select" aria-label="Detection Mode">
                   <option value="hybrid">Hybrid (Rules + Statistical + Progressive ML)</option>
                   <option value="rules_only">Direct Rules Only</option>
                   <option value="ml_only">ML Ensemble Only</option>
                 </select>
-                <button type="button" id="apply-det-mode-btn" class="btn btn-secondary">Apply Mode</button>
+                <button type="button" id="apply-det-mode-btn" class="btn btn-primary btn-sm">Apply Mode</button>
               </div>
             </div>
             <div tabindex="0" role="region" aria-label="Detection Rules" class="table-wrapper">
               <table>
-                <thead><tr><th>Rule ID</th><th>Name</th><th>Severity</th><th>Threshold</th><th>Enabled</th><th>Toggle</th></tr></thead>
+                <thead><tr><th>Rule ID</th><th>Name</th><th>Severity</th><th>Threshold</th><th>State</th><th>Controls</th></tr></thead>
                 <tbody id="rules-tbody"></tbody>
               </table>
             </div>
           </div>
 
           <div class="card">
-            <h3>Alerts &amp; Operator Feedback Loop</h3>
-            <p class="muted">Mark false positives to adapt progressive baselines and suppress noisy alerts, or confirm attacks to enforce IPS containment.</p>
+            <div class="section-head">
+              <div>
+                <h3 style="margin-bottom:2px;">Security Alerts &amp; XAI Triage Console</h3>
+                <span class="muted meta-small">Inspect explainability, escalate to Incidents War Room, mark safe to train Progressive AI, or confirm &amp; block attacker IP.</span>
+              </div>
+              <div class="row-actions">
+                <select id="flt-al-status" aria-label="Filter Status"><option value="all">All Statuses</option><option value="open">Open Only</option><option value="investigating">Investigating</option><option value="resolved">Resolved</option><option value="false_positive">False Positive</option></select>
+                <select id="flt-al-sev" aria-label="Filter Severity"><option value="all">All Severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+                <select id="flt-al-layer" aria-label="Filter Layer"><option value="all">All Layers</option><option value="rule">Direct Rule</option><option value="statistical">Statistical Z-Score</option><option value="ml_random_forest">ML Random Forest</option><option value="ml_isolation_forest">ML Isolation Forest</option></select>
+              </div>
+            </div>
             <div tabindex="0" role="region" aria-label="Alerts" class="table-wrapper">
               <table>
-                <thead><tr><th>Status</th><th>Title</th><th>Source IP</th><th>Rule / Model</th><th>Conf.</th><th>Severity</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Status</th><th>Title</th><th>Origin Device</th><th>Source IP</th><th>Layer / Rule</th><th>Conf.</th><th>Severity</th><th>Triage Actions</th></tr></thead>
                 <tbody id="alerts-tbody"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- MODULE 7: Smart AI Analytics & Progressive Learning -->
+        <!-- MODULE 7: Advanced AI Analytics & Progressive Learning -->
         <section id="view-ai" class="view">
-          <div class="card">
-            <div class="section-head">
-              <h3>ML Ensemble &amp; Progressive Baseline Learning</h3>
-              <button type="button" id="retrain-ml-btn" class="btn btn-primary">Retrain AI Models</button>
+          <div class="section-head">
+            <div>
+              <h3 style="margin-bottom:2px;">Hybrid ML Ensemble &amp; Progressive Baseline Learning</h3>
+              <p id="progressive-stats-line" class="muted meta-small"></p>
             </div>
-            <p id="progressive-stats-line" class="muted"></p>
-            <div class="kpi-strip-4">
-              <div class="card kpi-mini"><small>Accuracy</small><strong id="ml-acc">—</strong></div>
-              <div class="card kpi-mini"><small>Precision</small><strong id="ml-prec">—</strong></div>
-              <div class="card kpi-mini"><small>Recall</small><strong id="ml-rec">—</strong></div>
-              <div class="card kpi-mini"><small>False Positive Rate</small><strong id="ml-fpr">—</strong></div>
+            <div class="row-actions">
+              <button type="button" id="retrain-ml-btn" class="btn btn-primary">Retrain AI Models Now</button>
             </div>
           </div>
-          <div class="card">
-            <h3>Recent Model Predictions</h3>
-            <div tabindex="0" role="region" aria-label="ML Predictions" class="table-wrapper">
+
+          <div class="kpi-strip-5">
+            <div class="card kpi-mini"><small>Ensemble Accuracy</small><strong id="ml-acc" style="color:var(--good);">—</strong></div>
+            <div class="card kpi-mini"><small>Precision</small><strong id="ml-prec">—</strong></div>
+            <div class="card kpi-mini"><small>Recall</small><strong id="ml-rec">—</strong></div>
+            <div class="card kpi-mini"><small>False Positive Rate</small><strong id="ml-fpr" style="color:var(--cyan);">—</strong></div>
+            <div class="card kpi-mini"><small>Noise Damped (Warm-Up / FP)</small><strong id="ml-suppressed">0</strong></div>
+          </div>
+
+          <div class="ai-charts-grid">
+            <article class="card">
+              <h3>Confusion Matrix (Evaluation Split)</h3>
+              <div id="ai-confusion-svg" class="chart-host"></div>
+            </article>
+            <article class="card">
+              <h3>Top Signal Feature Weights</h3>
+              <div id="ai-features-svg" class="chart-host"></div>
+            </article>
+            <article class="card">
+              <h3>Live RF Prob vs. IF Anomaly</h3>
+              <div id="ai-score-dist-svg" class="chart-host"></div>
+            </article>
+          </div>
+
+          <div class="grid-two">
+            <article class="card">
+              <h3>Per-Device Progressive Warm-Up &amp; Baseline State</h3>
+              <div tabindex="0" role="region" aria-label="Device Baselines" class="table-wrapper">
+                <table>
+                  <thead><tr><th>Device ID</th><th>Observations</th><th>Warm-Up Target</th><th>Learning Stage</th></tr></thead>
+                  <tbody id="ai-baselines-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+            <article class="card">
+              <h3>Recent Model Predictions</h3>
+              <div tabindex="0" role="region" aria-label="ML Predictions" class="table-wrapper">
+                <table>
+                  <thead><tr><th>Time</th><th>Device</th><th>Event Type</th><th>RF Prob</th><th>IF Anomaly</th><th>Verdict</th></tr></thead>
+                  <tbody id="ml-preds-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+
+          <article class="card">
+            <h3>Model Evaluation &amp; Training Run History</h3>
+            <div tabindex="0" role="region" aria-label="ML Evaluations" class="table-wrapper">
               <table>
-                <thead><tr><th>Time</th><th>Device</th><th>Event Type</th><th>RF Prob</th><th>IF Anomaly</th><th>Flagged</th></tr></thead>
-                <tbody id="ml-preds-tbody"></tbody>
+                <thead><tr><th>Evaluated At</th><th>Mode</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 Score</th><th>FPR</th></tr></thead>
+                <tbody id="ai-evals-tbody"></tbody>
               </table>
             </div>
-          </div>
+          </article>
         </section>
 
         <!-- MODULE 8: Incidents & War Room -->
@@ -936,6 +1104,15 @@
         <button type="button" id="pw-cancel-btn" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Save Password</button>
       </div>
+    </form>
+  </dialog>
+
+  <!-- Alert XAI Explainability Dialog -->
+  <dialog id="alert-explain-dialog" closedby="any" aria-labelledby="explain-title">
+    <h1 id="explain-title">Alert Evidence &amp; Explainability</h1>
+    <div id="explain-body" class="stack-form"></div>
+    <form method="dialog" class="row-actions" style="margin-top:12px;">
+      <button value="close" class="btn btn-primary" autofocus>Close</button>
     </form>
   </dialog>
 

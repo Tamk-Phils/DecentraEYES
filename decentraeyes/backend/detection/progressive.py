@@ -187,4 +187,13 @@ class ProgressiveLearner:
             "feedback_false_positives": self.feedback_fp_count,
             "feedback_confirmed_intrusions": self.feedback_tp_count,
             "feedback_samples_collected": len(self.feedback_vectors),
+            "device_baselines": [
+                {
+                    "device_id": dev,
+                    "observations": cnt,
+                    "warmup_target": self.warmup_events,
+                    "warmed_up": cnt >= self.warmup_events,
+                }
+                for dev, cnt in sorted(self._device_counts.items())
+            ],
         }
