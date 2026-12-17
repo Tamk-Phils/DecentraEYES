@@ -191,7 +191,12 @@ def main() -> None:
     parser.add_argument(
         "--lan",
         action="store_true",
-        help="Bind backend to 0.0.0.0 so other machines on your LAN can connect",
+        help="Bind backend to 0.0.0.0 so other machines on your LAN can connect (default enabled)",
+    )
+    parser.add_argument(
+        "--local-only",
+        action="store_true",
+        help="Restrict backend to 127.0.0.1 loopback only (disable remote connections)",
     )
     parser.add_argument(
         "--runtime-dir",
@@ -236,8 +241,9 @@ def main() -> None:
         shutil.rmtree(runtime_dir)
     runtime_dir.mkdir(parents=True, exist_ok=True)
     port = _pick_free_port(args.port)
-    bind_host = "0.0.0.0" if args.lan else "127.0.0.1"
-    lan_ip = _detect_lan_ip() if args.lan else "127.0.0.1"
+    allow_remote = not args.local_only
+    bind_host = "0.0.0.0" if allow_remote else "127.0.0.1"
+    lan_ip = _detect_lan_ip() if allow_remote else "127.0.0.1"
     base_url = f"http://127.0.0.1:{port}"
     connect_url = f"http://{lan_ip}:{port}"
 

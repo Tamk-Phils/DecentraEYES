@@ -454,15 +454,23 @@
           </div>
 
           <div id="ep-panel-connect" class="card" hidden>
-            <h3>Add a Verified Host (Same Wi-Fi, Ubuntu, Windows, or VirtualBox / VMware VM)</h3>
+            <h3>Add a Verified Host (Same Wi-Fi, VirtualBox VM, Windows PC, or Over Internet)</h3>
             <p class="muted">
-              Because DecentraEYES is decentralized, each laptop or VM runs a tiny lightweight connector that proves its identity with an Ed25519 key and knocks on your Hub. Choose your Hub address below and run the command on the machine you want to monitor:
+              Each remote computer runs a lightweight connector that authenticates with its own Ed25519 key and knocks on your Hub. Run the command below on the computer you want to monitor, then click <strong>Grant Permission</strong> under Pending Seat Requests.
             </p>
+            <div id="lan-bind-warning" class="banner-info" style="color:var(--danger);border-color:var(--danger);margin-bottom:8px;" hidden>
+              Hub is currently running in localhost-only mode (127.0.0.1). Restart DecentraEYES normally (without --local-only) so remote machines can reach port 8000.
+            </div>
             <div id="hub-addresses-list" class="host-addr-grid"></div>
+            <div class="field" style="margin-top:8px;">
+              <label for="custom-hub-url-in">Optional Tunnel / Tailscale / Public Hub URL (leave blank for automatic Wi-Fi/LAN address)</label>
+              <input id="custom-hub-url-in" type="url" placeholder="e.g. https://your-tunnel.trycloudflare.com or http://100.x.y.z:8000">
+            </div>
             <div class="tabs-inline" style="margin-top:8px;">
               <button type="button" class="btn btn-secondary btn-sm js-conn-tab active" data-conntab="linux">Ubuntu / Linux Laptop or VM</button>
               <button type="button" class="btn btn-secondary btn-sm js-conn-tab" data-conntab="windows">Windows 10/11 PC or VM</button>
               <button type="button" class="btn btn-secondary btn-sm js-conn-tab" data-conntab="vbox">VirtualBox Setup Guide</button>
+              <button type="button" class="btn btn-secondary btn-sm js-conn-tab" data-conntab="ssh">Over Internet (SSH Tunnel)</button>
             </div>
             <pre id="connect-cmd-hint" class="code-box"></pre>
             <p id="connect-extra-note" class="muted meta-small"></p>

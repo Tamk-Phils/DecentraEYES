@@ -377,9 +377,15 @@
   el("goto-pending-seats-btn")?.addEventListener("click", () => switchEpTab("seats"));
 
   function renderConnectWizard() {
-    const ifaces = state.lastData.overview?.hub_interfaces || state.bootstrapInfo?.interfaces || [];
+    const ov = state.lastData.overview || {};
+    const ifaces = ov.hub_interfaces || state.bootstrapInfo?.interfaces || [];
     const primaryLan = ifaces.find((x) => x.kind === "wifi" || x.kind === "lan")?.url || state.hubUrl;
     const vboxUrl = ifaces.find((x) => x.kind === "virtualbox" || x.kind === "vmware")?.url || primaryLan;
+    const customUrl = (el("custom-hub-url-in")?.value || "").trim().replace(/\/+$/, "");
+
+    if (el("lan-bind-warning")) {
+      el("lan-bind-warning").hidden = ov.lan_sharing_enabled !== false;
+    }
 
     const listEl = el("hub-addresses-list");
     if (listEl) {
@@ -388,24 +394,28 @@
       if (vboxUrl !== primaryLan) {
         cards.push(`<div class="host-addr-box"><small>VirtualBox / VM Address</small><code>${esc(vboxUrl)}</code></div>`);
       }
-      cards.push(`<div class="host-addr-box"><small>Public Installer Website</small><code>${esc(state.portalUrl)}</code></div>`);
+      cards.push(`<div class="host-addr-box"><small>LAN Sharing Status</small><code>${ov.lan_sharing_enabled ? "OPEN (0.0.0.0:8000)" : "LOCAL ONLY (127.0.0.1)"}</code></div>`);
       listEl.innerHTML = cards.join("");
     }
 
-    const chosenUrl = state.selectedConnectTab === "vbox" ? vboxUrl : primaryLan;
+    const chosenUrl = customUrl || (state.selectedConnectTab === "vbox" ? vboxUrl : primaryLan);
     const cmdEl = el("connect-cmd-hint");
     const noteEl = el("connect-extra-note");
     if (state.selectedConnectTab === "windows") {
-      cmdEl.textContent = `powershell -ExecutionPolicy Bypass -Command "irm '${state.portalUrl}/api/v1/installer/windows.ps1' -OutFile install.ps1; .\\install.ps1 -HubUrl '${chosenUrl}'"`;
-      noteEl.textContent = "Run in PowerShell on the target Windows machine (or Windows VM). Then click Go to Pending Seat Requests and click Grant Permission.";
+      cmdEl.textContent = `powershell -ExecutionPolicy Bypass -Command "irm '${chosenUrl}/api/v1/installer/windows.ps1' | iex"`;
+      noteEl.textContent = `Run in PowerShell on any Windows 10/11 laptop or VM. If UFW firewall is active on Linux Hub, run once on Hub: sudo ufw allow 8000/tcp.`;
     } else if (state.selectedConnectTab === "vbox") {
-      cmdEl.textContent = `# 1) In VirtualBox VM Settings -> Network -> choose 'Bridged Adapter' (or Host-Only)\n# 2) Inside the VM terminal run:\ncurl -fsSL ${state.portalUrl}/api/v1/installer/linux.sh | bash -s -- ${chosenUrl}`;
-      noteEl.textContent = `VirtualBox Host address detected: ${chosenUrl}. After running inside the VM, open Pending Seat Requests to approve the VM.`;
+      cmdEl.textContent = `# 1) VirtualBox VM Settings -> Network -> Bridged Adapter (or Host-Only)\n# 2) Inside the VM terminal run:\ncurl -fsSL ${chosenUrl}/api/v1/installer/linux.sh | bash`;
+      noteEl.textContent = `VirtualBox Host address: ${chosenUrl}. After running inside the VM, click Go to Pending Seat Requests and click Grant Permission.`;
+    } else if (state.selectedConnectTab === "ssh") {
+      cmdEl.textContent = `# Run on THIS Hub machine to connect any remote Linux server/laptop across the internet over an encrypted SSH tunnel:\nssh -R 18000:127.0.0.1:8000 USER@REMOTE_HOST_IP "curl -fsSL http://127.0.0.1:18000/api/v1/installer/linux.sh | bash -s -- http://127.0.0.1:18000"`;
+      noteEl.textContent = "Works through routers & NAT firewalls with ZERO open ports required (keep the SSH session open or add -fNT before connecting). Replace USER@REMOTE_HOST_IP with your remote machine's SSH login.";
     } else {
-      cmdEl.textContent = `curl -fsSL ${state.portalUrl}/api/v1/installer/linux.sh | bash -s -- ${chosenUrl}`;
-      noteEl.textContent = `Run on any Ubuntu / Debian / Kali laptop on the same Wi-Fi/LAN. Or download the Offline Connector (.zip) above if the laptop has no internet.`;
+      cmdEl.textContent = `curl -fsSL ${chosenUrl}/api/v1/installer/linux.sh | bash`;
+      noteEl.textContent = `Run on any Ubuntu, Debian, or Kali laptop on the same Wi-Fi/LAN. Works offline from internet! Or click Download Connector Bundle (.zip) above.`;
     }
   }
+  el("custom-hub-url-in")?.addEventListener("input", renderConnectWizard);
 
   document.querySelectorAll(".js-conn-tab").forEach((b) => {
     b.addEventListener("click", () => {

@@ -1403,19 +1403,19 @@ def create_app(
         script = f"""#!/usr/bin/env bash
 set -euo pipefail
 HUB_URL="${{1:-{hub_url}}}"
+AGENT_DIR="${{HOME}}/.decentraeyes-agent"
 echo "============================================"
-echo "  DecentraEYES Remote Laptop Connector (Linux)"
+echo "  DecentraEYES Remote Connector (Linux)"
 echo "  Hub: $HUB_URL"
+echo "  Agent: decentraeyes.agents.connect"
 echo "============================================"
-if ! command -v decentraeyes-connect >/dev/null 2>&1; then
-  if [ -f "./pyproject.toml" ]; then
-    python3 -m pip install --no-build-isolation --no-deps --break-system-packages -e . || \\
-      python3 -m pip install --no-build-isolation --no-deps -e .
-  else
-    python3 -m pip install -r requirements.txt 2>/dev/null || true
-  fi
-fi
-exec python3 -m decentraeyes.agents.connect --hub "$HUB_URL" "${{@:2}}"
+mkdir -p "$AGENT_DIR"
+TMP_ZIP="$(mktemp /tmp/decentraeyes-bundle-XXXXXX.zip)"
+curl -fsSL "$HUB_URL/api/v1/installer/agent-bundle.zip" -o "$TMP_ZIP"
+python3 -m zipfile -e "$TMP_ZIP" "$AGENT_DIR"
+rm -f "$TMP_ZIP"
+chmod +x "$AGENT_DIR/connect_linux.sh"
+exec "$AGENT_DIR/connect_linux.sh" "$HUB_URL" "${{@:2}}"
 """
         return PlainTextResponse(
             script,
@@ -1429,16 +1429,18 @@ exec python3 -m decentraeyes.agents.connect --hub "$HUB_URL" "${{@:2}}"
     [string]$HubUrl = "{hub_url}"
 )
 $ErrorActionPreference = "Stop"
+$AgentDir = Join-Path $env:USERPROFILE ".decentraeyes-agent"
+$ZipPath = Join-Path $env:TEMP "decentraeyes-agent-bundle.zip"
 Write-Host "================================================"
-Write-Host "  DecentraEYES Remote Laptop Connector (Windows)"
-Write-Host "  Hub: $HubUrl"
+Write-Host "  DecentraEYES Remote Connector (Windows)"
+Write-Host "  Hub: $HubUrl (decentraeyes.agents.connect)"
 Write-Host "================================================"
-if (Test-Path ".\\pyproject.toml") {{
-    python -m pip install --no-build-isolation --no-deps -e .
-}} elseif (Test-Path ".\\requirements.txt") {{
-    python -m pip install -r requirements.txt
-}}
-python -m decentraeyes.agents.connect --hub $HubUrl
+New-Item -ItemType Directory -Force -Path $AgentDir | Out-Null
+Invoke-WebRequest -Uri "$HubUrl/api/v1/installer/agent-bundle.zip" -OutFile $ZipPath
+Expand-Archive -Path $ZipPath -DestinationPath $AgentDir -Force
+Remove-Item -Force $ZipPath -ErrorAction SilentlyContinue
+Set-Location $AgentDir
+& cmd /c "connect_windows.bat"
 """
         return PlainTextResponse(
             script,
@@ -1449,6 +1451,7 @@ python -m decentraeyes.agents.connect --hub $HubUrl
     def download_agent_bundle(request: Request) -> Response:
         hub_url = str(request.base_url).rstrip("/")
         repo_root = Path(__file__).resolve().parents[2]
+        agent_reqs = "httpx>=0.27.0\ncryptography>=42.0.0\npsutil>=5.9.8\npydantic>=2.7.0\n"
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             pkg_dir = repo_root / "decentraeyes"
@@ -1461,22 +1464,60 @@ python -m decentraeyes.agents.connect --hub $HubUrl
                 fpath = repo_root / fname
                 if fpath.is_file():
                     zf.write(fpath, arcname=fname)
+            zf.writestr("requirements-agent.txt", agent_reqs)
             zf.writestr(
                 "connect_linux.sh",
                 f"""#!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")"
-python3 -m pip install --no-build-isolation --no-deps --break-system-packages -e . 2>/dev/null || \\
-  python3 -m pip install -e . 2>/dev/null || true
-python3 -m decentraeyes.agents.connect --hub "{hub_url}" "$@"
+SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
+AGENT_DIR="${{HOME}}/.decentraeyes-agent"
+HUB_URL="${{1:-{hub_url}}}"
+mkdir -p "$AGENT_DIR"
+if [ "$SRC_DIR" != "$AGENT_DIR" ]; then
+  cp -r "$SRC_DIR"/. "$AGENT_DIR"/
+fi
+cd "$AGENT_DIR"
+PY_BIN="python3"
+if ! "$PY_BIN" -c "import httpx, cryptography, psutil, pydantic" 2>/dev/null; then
+  if [ ! -x "$AGENT_DIR/.venv/bin/python" ]; then
+    echo "Installing lightweight agent dependencies into $AGENT_DIR/.venv..."
+    "$PY_BIN" -m venv "$AGENT_DIR/.venv" 2>/dev/null || "$PY_BIN" -m venv --without-pip "$AGENT_DIR/.venv" || true
+  fi
+  if [ -x "$AGENT_DIR/.venv/bin/python" ]; then
+    PY_BIN="$AGENT_DIR/.venv/bin/python"
+    "$PY_BIN" -m pip install -q -r "$AGENT_DIR/requirements-agent.txt" 2>/dev/null || true
+  else
+    python3 -m pip install -q --break-system-packages -r "$AGENT_DIR/requirements-agent.txt" 2>/dev/null || \\
+      python3 -m pip install -q --user -r "$AGENT_DIR/requirements-agent.txt"
+  fi
+fi
+export PYTHONPATH="$AGENT_DIR${{PYTHONPATH:+:$PYTHONPATH}}"
+exec "$PY_BIN" -m decentraeyes.agents.connect --hub "$HUB_URL" "${{@:2}}"
 """,
             )
             zf.writestr(
                 "connect_windows.bat",
                 f"""@echo off
-cd /d "%~dp0"
-python -m pip install --no-build-isolation --no-deps -e . >nul 2>&1 || python -m pip install -e .
-python -m decentraeyes.agents.connect --hub "{hub_url}" %*
+setlocal
+set "SRC_DIR=%~dp0"
+set "AGENT_DIR=%USERPROFILE%\\.decentraeyes-agent"
+set "HUB_URL={hub_url}"
+if not "%~1"=="" set "HUB_URL=%~1"
+if not exist "%AGENT_DIR%" mkdir "%AGENT_DIR%"
+if /I not "%SRC_DIR:~0,-1%"=="%AGENT_DIR%" xcopy /E /I /Y "%SRC_DIR%*" "%AGENT_DIR%\\" >nul
+cd /d "%AGENT_DIR%"
+set "PY_BIN=python"
+%PY_BIN% -c "import httpx, cryptography, psutil, pydantic" >nul 2>&1
+if errorlevel 1 (
+  if not exist "%AGENT_DIR%\\.venv\\Scripts\\python.exe" (
+    echo Installing lightweight DecentraEYES agent dependencies...
+    python -m venv "%AGENT_DIR%\\.venv"
+  )
+  set "PY_BIN=%AGENT_DIR%\\.venv\\Scripts\\python.exe"
+  "%PY_BIN%" -m pip install -q -r "%AGENT_DIR%\\requirements-agent.txt"
+)
+set "PYTHONPATH=%AGENT_DIR%;%PYTHONPATH%"
+"%PY_BIN%" -m decentraeyes.agents.connect --hub "%HUB_URL%"
 pause
 """,
             )
@@ -1484,11 +1525,11 @@ pause
                 "README_CONNECT.txt",
                 f"""DecentraEYES Remote Connector Bundle
 ==================================
-1. Copy and extract this zip onto the other laptop or VM.
+1. Copy and extract this zip onto any other laptop, server, or VirtualBox VM.
 2. Linux/macOS: run `chmod +x connect_linux.sh && ./connect_linux.sh`
    Windows: double-click `connect_windows.bat` (or run `python -m decentraeyes.agents.connect --hub {hub_url}`)
-3. On the main Hub screen -> Computers & VMs -> Pending Seat Requests, click "Grant Permission".
-4. Once approved, live metrics and commands automatically sync between the laptop and this Hub.
+3. On the Hub screen -> Verified Hosts -> Pending Seat Requests, click "Grant Permission".
+4. Live CPU, RAM, disk, process, FIM, and network telemetry will stream continuously to the Hub.
 """,
             )
         return Response(
